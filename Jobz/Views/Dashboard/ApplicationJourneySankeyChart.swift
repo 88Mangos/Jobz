@@ -4,11 +4,15 @@ import Sankey
 struct ApplicationJourneySankeyChart: View {
     let metrics: ApplicationJourneyMetrics
     @State private var selectedNodeID: String?
+    @State private var showNumbers = true
 
     private var data: SankeyData {
         SankeyData(
             nodes: metrics.nodes.map { node in
-                SankeyNode(node.id, label: node.label, color: node.color)
+                let label = showNumbers
+                    ? "\(node.label) (\(metrics.count(for: node)))"
+                    : node.label
+                return SankeyNode(node.id, label: label, color: node.color)
             },
             links: metrics.links.map { link in
                 SankeyLink(
@@ -27,30 +31,36 @@ struct ApplicationJourneySankeyChart: View {
 
     private var selectedCount: Int {
         guard let selectedNode else { return 0 }
-        return metrics.journeys.count { $0.nodes.contains(selectedNode) }
+        return metrics.count(for: selectedNode)
+    }
+
+    private var subtitleText: String {
+        selectedNode?.summary ?? "Click any status to focus its flow and see what it means."
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Application Journey")
                         .font(.headline)
-                    Text("Each application follows one canonical path; Screened means a rejection before any recorded response or progress.")
+                    Text(subtitleText)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(selectedNode == nil ? .secondary : .primary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
-                Spacer()
+                Spacer(minLength: 12)
 
-                if let selectedNode {
-                    Text("\(selectedNode.label): \(selectedCount)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                } else if metrics.applicationCount > 0 {
-                    Text("\(metrics.applicationCount) applications")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                if metrics.applicationCount > 0 {
+                    VStack(spacing: 12) {
+                        countBadge
+                        
+                        Toggle("Show Label Counts", isOn: $showNumbers)
+                            .toggleStyle(.switch)
+                            .controlSize(.small)
+                            .font(.caption)
+                    }
                 }
             }
 
@@ -71,6 +81,7 @@ struct ApplicationJourneySankeyChart: View {
                     .linkColorMode(.gradient)
                     .labelPadding(7)
                     .font(.caption)
+                    .minimumScaleFactor(0.75)
                     .frame(maxWidth: .infinity, minHeight: 380)
             }
         }
@@ -78,6 +89,47 @@ struct ApplicationJourneySankeyChart: View {
         .background(Color(NSColor.controlBackgroundColor))
         .cornerRadius(10)
         .shadow(radius: 2)
+    }
+
+    @ViewBuilder
+    private var countBadge: some View {
+        if let selectedNode {
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(selectedNode.color)
+                    .frame(width: 8, height: 8)
+                Text("\(selectedNode.label): \(selectedCount)")
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                Button {
+                    selectedNodeID = nil
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .help("Clear selection")
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(selectedNode.color.opacity(0.16), in: Capsule())
+            .overlay {
+                Capsule()
+                    .strokeBorder(selectedNode.color.opacity(0.55), lineWidth: 1)
+            }
+        } else {
+            Text("\(metrics.applicationCount) applications")
+                .font(.subheadline.weight(.semibold))
+                .monospacedDigit()
+                .foregroundStyle(.primary)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(Color.secondary.opacity(0.14), in: Capsule())
+                .overlay {
+                    Capsule()
+                        .strokeBorder(Color.secondary.opacity(0.28), lineWidth: 1)
+                }
+        }
     }
 }
 

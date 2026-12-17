@@ -31,6 +31,33 @@ enum ApplicationJourneyNode: String, CaseIterable, Identifiable {
         }
     }
 
+    var summary: String {
+        switch self {
+        case .applied:
+            return "Every application starts here when created."
+        case .responded:
+            return "Applications with a recorded response or progress (chat, OA, interview, or offer) before a terminal outcome."
+        case .onlineAssessment:
+            return "Applications with a recorded online assessment (assessment received or OA)."
+        case .interview:
+            return "Applications that reached at least one interview stage."
+        case .offer:
+            return "Applications that received an offer."
+        case .screened:
+            return "Rejected before any recorded response or progress (resume/application screen)."
+        case .ghosted:
+            return "Applications marked as ghosted after receiving no further response."
+        case .rejected:
+            return "Rejected after receiving a response or progressing to an assessment, interview, or offer."
+        case .withdrawn:
+            return "Applications you intentionally withdrew from."
+        case .accepted:
+            return "Offers you accepted."
+        case .declined:
+            return "Offers you declined."
+        }
+    }
+
     fileprivate var sortOrder: Int {
         switch self {
         case .applied: return 0
@@ -72,6 +99,10 @@ struct ApplicationJourneyMetrics {
     var nodes: [ApplicationJourneyNode] {
         let referenced = Set(journeys.flatMap(\.nodes))
         return ApplicationJourneyNode.allCases.filter(referenced.contains)
+    }
+
+    func count(for node: ApplicationJourneyNode) -> Int {
+        journeys.count { $0.nodes.contains(node) }
     }
 
     static func build(

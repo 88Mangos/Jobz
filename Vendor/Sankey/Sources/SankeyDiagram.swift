@@ -120,23 +120,52 @@ public struct SankeyDiagram: View {
         for node: SankeyLayout.Node, in layout: SankeyLayout, highlight: SankeyLayout.Highlight
     ) -> some View {
         let isSelected = (highlight.id == node.id)
+        let nodeColor = color(of: node)
+        let alignment: Alignment = layout.isLeading(node) ? .leading : .trailing
+
+        Group {
+            if isSelectable {
+                Button {
+                    select(node.id)
+                } label: {
+                    labelText(for: node, in: layout)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background {
+                            RoundedRectangle(cornerRadius: 6)
+                                .fill(.background.opacity(isSelected ? 0.96 : 0.88))
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 6)
+                                        .fill(nodeColor.opacity(isSelected ? 0.24 : 0.12))
+                                }
+                        }
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 6)
+                                .strokeBorder(
+                                    nodeColor.opacity(isSelected ? 0.95 : 0.55),
+                                    lineWidth: isSelected ? 1.5 : 1
+                                )
+                        }
+                        .contentShape(RoundedRectangle(cornerRadius: 6))
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            } else {
+                labelText(for: node, in: layout)
+            }
+        }
+        .opacity(highlight.isLit(node) ? 1 : 0.32)
+        .help(node.label ?? node.id)
+        .frame(width: layout.labelWidth, alignment: alignment)
+        .position(layout.labelCenter(for: node))
+    }
+
+    private func labelText(
+        for node: SankeyLayout.Node, in layout: SankeyLayout
+    ) -> some View {
         Text(node.label ?? node.id)
-            .opacity(highlight.isLit(node) ? 1 : 0.32)
             .lineLimit(lineLimit ?? 1)
             .multilineTextAlignment(layout.isLeading(node) ? .leading : .trailing)
-            .help(node.label ?? node.id)
-            .gesture(
-                TapGesture().onEnded { select(node.id) },
-                including: isSelectable ? .all : .subviews
-            )
-            .frame(
-                width: layout.labelWidth,
-                alignment: layout.isLeading(node) ? .leading : .trailing
-            )
-            .position(layout.labelCenter(for: node))
-            .accessibilityAddTraits(isSelectable ? .isButton : [])
-            .accessibilityAddTraits(isSelected ? .isSelected : [])
-            .accessibilityAction { select(node.id) }
     }
 
     private func draw(

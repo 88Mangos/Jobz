@@ -1,9 +1,4 @@
 # Features Left
-- instead of Application Journey with a subtitle, the subtitle should just tell me that I can click on each status 
-  - then, information that's currently in the subtitle (e.g., what Screened means) only shows up when you click on the corresp. status. i.e., we have a summary of every event type once you click on it in the Sankey 
-  - make the clickbox for focusing on each thing more clear (maybe draw a nice same-color but maybe opaque box, or at least outline in the gradient color? so it's obvious you can click on it)
-  - and why is the count so faint in the top right -- should be made more obvious
-- maybe also a toggle numbers slide button
 
 
 # Future Features Under Consideration

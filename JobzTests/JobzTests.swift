@@ -195,6 +195,10 @@ final class JobzTests: XCTestCase {
         XCTAssertEqual(journeyLinkCount(metrics, from: .onlineAssessment, to: .interview), 1)
         XCTAssertTrue(metrics.links.allSatisfy { $0.count > 0 })
         XCTAssertEqual(Set(metrics.journeys.map(\.applicationId)).count, metrics.applicationCount)
+        XCTAssertEqual(metrics.count(for: .applied), 11)
+        XCTAssertEqual(metrics.count(for: .screened), 1)
+        XCTAssertEqual(metrics.count(for: .interview), 3)
+        XCTAssertTrue(ApplicationJourneyNode.allCases.allSatisfy { !$0.summary.isEmpty })
     }
 
     private func addJourneyApplication(
