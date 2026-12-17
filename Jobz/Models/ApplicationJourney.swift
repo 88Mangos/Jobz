@@ -206,7 +206,7 @@ struct ApplicationJourneyMetrics {
         }
     }
 
-    private static func occursBefore(_ lhs: LedgerEntry, _ rhs: LedgerEntry) -> Bool {
+    private nonisolated static func occursBefore(_ lhs: LedgerEntry, _ rhs: LedgerEntry) -> Bool {
         if lhs.createdAt != rhs.createdAt {
             return lhs.createdAt < rhs.createdAt
         }

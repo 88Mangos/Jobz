@@ -259,7 +259,7 @@ enum ZipArchive {
         var status: Int32 = Z_OK
         
         let contiguousData = Data(data)
-        try contiguousData.withUnsafeBytes { inputPtr in
+        contiguousData.withUnsafeBytes { inputPtr in
             guard let inAddr = inputPtr.baseAddress else { return }
             stream.next_in = UnsafeMutablePointer<Bytef>(mutating: inAddr.assumingMemoryBound(to: Bytef.self))
             stream.avail_in = uInt(contiguousData.count)

@@ -334,7 +334,7 @@ struct ApplicationsOverTimeChart: View {
         .background(Color(NSColor.controlBackgroundColor))
         .cornerRadius(10)
         .shadow(radius: 2)
-        .onChange(of: dateFilter) { _ in loadData() }
+        .onChange(of: dateFilter) { loadData() }
         .onAppear { loadData() }
     }
     
