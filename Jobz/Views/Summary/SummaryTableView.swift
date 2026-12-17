@@ -102,13 +102,16 @@ struct SummaryTableView: View {
                 }
         }
         .inspector(isPresented: $showingInspector) {
-            if let selectedId = selection {
-                SummaryDetailView(applicationId: selectedId)
-            } else {
-                Text("Select an application to view details")
-                    .foregroundColor(.secondary)
-                    .padding()
+            Group {
+                if let selectedId = selection {
+                    SummaryDetailView(applicationId: selectedId)
+                } else {
+                    Text("Select an application to view details")
+                        .foregroundColor(.secondary)
+                        .padding()
+                }
             }
+            .inspectorColumnWidth(min: 320, ideal: 420, max: 600)
         }
         .onChange(of: selection) { _, newValue in
             showingInspector = newValue != nil

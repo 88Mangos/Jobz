@@ -7,6 +7,7 @@
 - **Musings Tab**: Removed the unused Musings sidebar tab while retaining legacy musings in full backup exports for data portability.
 
 ### Fixed
+- **Summary Inspector Width**: Gave the Summary detail inspector a responsive width range with a roomier default while preserving a compact half-screen layout.
 - **Timeline Event Editor Sizing**: Replaced the fixed-size Summary timeline edit sheet with a flexible layout and a multiline notes editor.
 - **Quick Add Initial Applied Event Creation**: Fixed a bug where creating an application via Quick Add, spreadsheet quick-add, or the modal form did not insert the initial `.applied` event into the ledger. Implemented `didInsert` on `JobApplication` and properly returned mutated record models with SQLite-generated auto-increment IDs in `ApplicationService.createApplication`.
 - **Quick Add Location Multi-Select Dropdown**: Replaced generic `MultiSelectMenu` with `MultiSelectLocationMenu` in `QuickAddView` so selected locations (e.g. `"San Francisco, CA; Remote"`) properly render in the dropdown label when collapsed, along with support for custom locations and clear all.
