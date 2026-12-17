@@ -8,9 +8,9 @@ struct ContentView: View {
         case summary
         case applications
         case ledger
-        case scratchpad
+        case editApplication
         case sqlLab
-        case quickAdd
+        case newApplication
         case backup
         case about
     }
@@ -22,17 +22,20 @@ struct ContentView: View {
                     NavigationLink(value: SidebarItem.dashboard) {
                         Label("Dashboard", systemImage: "house")
                     }
-                    NavigationLink(value: SidebarItem.quickAdd) {
-                        Label("Quick Add", systemImage: "plus")
-                    }
                     NavigationLink(value: SidebarItem.summary) {
                         Label("Summary", systemImage: "chart.bar.doc.horizontal")
                     }
-                    NavigationLink(value: SidebarItem.scratchpad) {
-                        Label("Scratchpad", systemImage: "square.and.pencil")
-                    }
                     NavigationLink(value: SidebarItem.sqlLab) {
                         Label("SQL Lab", systemImage: "server.rack")
+                    }
+                }
+                
+                Section("Application") {
+                    NavigationLink(value: SidebarItem.newApplication) {
+                        Label("New", systemImage: "plus")
+                    }
+                    NavigationLink(value: SidebarItem.editApplication) {
+                        Label("Edit", systemImage: "square.and.pencil")
                     }
                 }
                 
@@ -66,9 +69,9 @@ struct ContentView: View {
                     ApplicationTableView()
                 case .ledger:
                     LedgerTableView()
-                case .scratchpad:
+                case .editApplication:
                     ScratchpadView()
-                case .quickAdd:
+                case .newApplication:
                     QuickAddView()
                 case .sqlLab:
                     SQLLabView()

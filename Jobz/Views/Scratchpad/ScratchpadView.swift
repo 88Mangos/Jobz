@@ -158,7 +158,7 @@ struct ScratchpadView: View {
                 }
             }
         }
-        .navigationTitle("Scratchpad")
+        .navigationTitle("Edit Application")
         .onAppear {
             loadApplications()
         }

@@ -27,6 +27,7 @@
 - **Dashboard Chart Unchecked Metrics**: Modified unchecked metrics to render with low opacity instead of being completely removed, keeping the visual context intact while de-emphasizing inactive data series.
 
 ### Changed
+- **Sidebar Application Section & View Titles**: Grouped **Quick Add** and **Scratchpad** into a dedicated **Application** sidebar section as **New** and **Edit**, with view titles **New Application** and **Edit Application**.
 - **Dashboard Status Visualization**: Replaced the status bar chart with the application journey Sankey and retained the weekly goal as its companion dashboard card.
 - **Terminal Status Derivation**: The latest explicit terminal event now determines an application's final status, even after an offer, while later notes remain non-state-changing and Offered remains active until a decision is recorded.
 - **Summary Activity Prioritization**: The Summary tab now defaults to sorting by most recently updated and visually highlights active Pending and Interviewing applications.

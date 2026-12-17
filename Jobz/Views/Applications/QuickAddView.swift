@@ -161,6 +161,7 @@ struct QuickAddView: View {
             }
             .padding(30)
         }
+        .navigationTitle("New Application")
         .onAppear {
             loadExistingData()
         }
