@@ -119,6 +119,7 @@ private struct ApplicationJourneyCountBadge: View {
 }
 
 extension ApplicationJourneyNode {
+    // Customize journey colors here; the diagram, selection badge, and links share them.
     var color: Color {
         switch self {
         case .applied: .gray

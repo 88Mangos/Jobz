@@ -3,6 +3,7 @@ import SwiftUI
 struct StatusBadgeView: View {
     let status: ApplicationStatus
     
+    // This is the single customization point for status colors across badge views.
     var color: Color {
         switch status {
         case .accepted: return .green

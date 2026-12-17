@@ -18,6 +18,8 @@ enum EventType: String, Codable, CaseIterable, Identifiable {
     
     var id: String { rawValue }
     
+    // Keep event theming here so every ledger and timeline view stays consistent.
+    // Semantic SwiftUI colors also adapt automatically to the current appearance.
     var color: Color {
         switch self {
         case .applied: return .blue
