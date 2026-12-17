@@ -40,50 +40,20 @@ struct ApplicationJourneySankeyChart: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Application Journey")
-                        .font(.headline)
-                    Text(subtitleText)
-                        .font(.caption)
-                        .foregroundStyle(selectedNode == nil ? .secondary : .primary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+            ApplicationJourneyChartHeader(
+                subtitle: subtitleText,
+                selectedNode: selectedNode,
+                selectedCount: selectedCount,
+                applicationCount: metrics.applicationCount,
+                showNumbers: $showNumbers,
+                onClearSelection: clearSelection
+            )
 
-                Spacer(minLength: 12)
-
-                if metrics.applicationCount > 0 {
-                    VStack(spacing: 12) {
-                        countBadge
-                        
-                        Toggle("Show Label Counts", isOn: $showNumbers)
-                            .toggleStyle(.switch)
-                            .controlSize(.small)
-                            .font(.caption)
-                    }
-                }
-            }
-
-            if metrics.applicationCount == 0 {
-                ContentUnavailableView(
-                    "No Application Data",
-                    systemImage: "arrow.triangle.branch",
-                    description: Text("Application journeys will appear after you add an application.")
-                )
-                .frame(maxWidth: .infinity, minHeight: 330)
-            } else {
-                SankeyDiagram(data)
-                    .nodeSelection($selectedNodeID)
-                    .nodeAlignment(.left)
-                    .nodeWidth(10)
-                    .nodePadding(22)
-                    .linkOpacity(0.32)
-                    .linkColorMode(.gradient)
-                    .labelPadding(7)
-                    .font(.caption)
-                    .minimumScaleFactor(0.75)
-                    .frame(maxWidth: .infinity, minHeight: 380)
-            }
+            ApplicationJourneyChartContent(
+                data: data,
+                selectedNodeID: $selectedNodeID,
+                hasApplications: metrics.applicationCount > 0
+            )
         }
         .padding()
         .background(Color(NSColor.controlBackgroundColor))
@@ -91,8 +61,102 @@ struct ApplicationJourneySankeyChart: View {
         .shadow(radius: 2)
     }
 
+    private func clearSelection() {
+        selectedNodeID = nil
+    }
+}
+
+/// Header for the Application Journey Sankey Chart 
+///
+/// When no node is selected, shows aggregate statistics on all applications
+/// When a node is selected, describes what the node's label means and shows
+/// label-specific statistics.
+private struct ApplicationJourneyChartHeader: View {
+    let subtitle: String
+    let selectedNode: ApplicationJourneyNode?
+    let selectedCount: Int
+    let applicationCount: Int
+    @Binding var showNumbers: Bool
+    let onClearSelection: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Application Journey")
+                    .font(.headline)
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(selectedNode == nil ? .secondary : .primary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: 12)
+
+            if applicationCount > 0 {
+                VStack(spacing: 12) {
+                    ApplicationJourneyCountBadge(
+                        selectedNode: selectedNode,
+                        selectedCount: selectedCount,
+                        applicationCount: applicationCount,
+                        onClearSelection: onClearSelection
+                    )
+
+                    Toggle("Show Label Counts", isOn: $showNumbers)
+                        .toggleStyle(.switch)
+                        .controlSize(.small)
+                        .font(.caption)
+                }
+            }
+        }
+    }
+}
+
+/// Application Journey Sankey Chart 
+///
+/// Renders by label, e.g., screened, ghosted, accepted.
+private struct ApplicationJourneyChartContent: View {
+    let data: SankeyData
+    @Binding var selectedNodeID: String?
+    let hasApplications: Bool
+
     @ViewBuilder
-    private var countBadge: some View {
+    var body: some View {
+        if hasApplications {
+            SankeyDiagram(data)
+                .nodeSelection($selectedNodeID)
+                .nodeAlignment(.left)
+                .nodeWidth(10)
+                .nodePadding(22)
+                .linkOpacity(0.32)
+                .linkColorMode(.gradient)
+                .labelPadding(7)
+                .font(.caption)
+                .minimumScaleFactor(0.75)
+                .frame(maxWidth: .infinity, minHeight: 380)
+        } else {
+            ContentUnavailableView(
+                "No Application Data",
+                systemImage: "arrow.triangle.branch",
+                description: Text(
+                    "Application journeys will appear after you add an application."
+                )
+            )
+            .frame(maxWidth: .infinity, minHeight: 330)
+        }
+    }
+}
+
+/// Count Statistic Badge for Application Journey Sankey Chart 
+///
+/// Used in the chart's Header struct ApplicationJourneyChartHeader above.
+private struct ApplicationJourneyCountBadge: View {
+    let selectedNode: ApplicationJourneyNode?
+    let selectedCount: Int
+    let applicationCount: Int
+    let onClearSelection: () -> Void
+
+    @ViewBuilder
+    var body: some View {
         if let selectedNode {
             HStack(spacing: 6) {
                 Circle()
@@ -101,9 +165,7 @@ struct ApplicationJourneySankeyChart: View {
                 Text("\(selectedNode.label): \(selectedCount)")
                     .font(.subheadline.weight(.semibold))
                     .monospacedDigit()
-                Button {
-                    selectedNodeID = nil
-                } label: {
+                Button(action: onClearSelection) {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(.secondary)
                 }
@@ -118,7 +180,7 @@ struct ApplicationJourneySankeyChart: View {
                     .strokeBorder(selectedNode.color.opacity(0.55), lineWidth: 1)
             }
         } else {
-            Text("\(metrics.applicationCount) applications")
+            Text("\(applicationCount) applications")
                 .font(.subheadline.weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(.primary)
