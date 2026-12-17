@@ -1,5 +1,5 @@
 # Features Left
-- [ ] Cleanup: Remove the Notes Dump on dashboard. Apple notes is sufficient for this, unless I get Jobz to work on my iPhone too. Wouldn't want to publish to app store yet to be honest. 
+- [x] Cleanup: Remove the Notes Dump on dashboard. Apple notes is sufficient for this, unless I get Jobz to work on my iPhone too. Wouldn't want to publish to app store yet to be honest.
 - [ ] Maybe Cleanup: Scratchpad and Quickadd are very similar things.
 - [ ] Improvement: on summary timeline that's the best way to pick what events to edit, but the tab that pops up for me to edit the event and notes doesn't resize accordingly. Need to be a bit cleaner there. 
 - [ ] Cleanup: I thought I would use the musings more but it's not really useful. Any ramblings go into my voice memos or apple notes. 
@@ -39,4 +39,4 @@ Do not implement yet
 - [ ] Visual Sugar: Logos for every company
 
 ## Handling Images 
-I don't necessarily want to save the screenshots, just the raw data stored in a table somewhere (like what Maccy does) would be good. 
+I don't necessarily want to save the screenshots, just the raw data stored in a table somewhere (like what Maccy does) would be good.

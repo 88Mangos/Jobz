@@ -20,8 +20,6 @@ struct DashboardView: View {
                         .frame(maxWidth: .infinity)
                     Spacer()
                 }
-                
-//                HomeNotesCard()
             }
             .padding()
         }

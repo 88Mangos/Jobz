@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Removed
+- **Dashboard Notes Dump**: Removed the unused dashboard notes card while retaining legacy notes in full backup exports for data portability.
+
 ### Fixed
 - **Quick Add Initial Applied Event Creation**: Fixed a bug where creating an application via Quick Add, spreadsheet quick-add, or the modal form did not insert the initial `.applied` event into the ledger. Implemented `didInsert` on `JobApplication` and properly returned mutated record models with SQLite-generated auto-increment IDs in `ApplicationService.createApplication`.
 - **Quick Add Location Multi-Select Dropdown**: Replaced generic `MultiSelectMenu` with `MultiSelectLocationMenu` in `QuickAddView` so selected locations (e.g. `"San Francisco, CA; Remote"`) properly render in the dropdown label when collapsed, along with support for custom locations and clear all.
