@@ -13,6 +13,22 @@ struct MetricsService {
             try ApplicationStatusRecord.fetchAll(db, sql: "SELECT * FROM application_status_view")
         }
     }
+
+    func fetchApplicationJourneyMetrics() throws -> ApplicationJourneyMetrics {
+        try dbQueue.read { db in
+            let statusRecords = try ApplicationStatusRecord.fetchAll(
+                db,
+                sql: "SELECT * FROM application_status_view"
+            )
+            let ledgerEntries = try LedgerEntry
+                .order(Column("application_id"), Column("created_at"), Column("ledger_id"))
+                .fetchAll(db)
+            return ApplicationJourneyMetrics.build(
+                statusRecords: statusRecords,
+                ledgerEntries: ledgerEntries
+            )
+        }
+    }
     
     struct TimeSeriesDataPoint: FetchableRecord, Decodable {
         let weekStart: Date

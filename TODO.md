@@ -11,26 +11,22 @@
   - [x] Migrate `application_status_view` so the most recent explicit terminal event wins. A terminal event remains authoritative over later notes/updates, while a later terminal event can correct the outcome.
   - [x] Preserve the existing active-stage derivation (`Offered`, `Interviewing`, `Pending`) and only derive `Ghosted` when no explicit terminal event exists.
   - [x] Add tests for status activity and status derivation, including withdrawal at any stage, declining after an offer, employer rejection after an offer, and the latest terminal event winning.
-- [ ] Additional classification -- "screened" when it's just applied -> rejected immediately. That's a simple sql query on top of existing data, probably just a view no need to actually write new cols.
-- [ ] Chart: funnel diagram 
+- [x] Chart: Application journey Sankey diagram
+  - [x] Derive `Screened` analytically rather than storing it: classify an employer `Rejection` as screened only when no qualifying response/progress event occurred before it (`Assessment Received`, `Online Assessment`, `Chat`, `Interview`, or `Offer`). Keep the application's final status as `Rejected`.
+  - [x] Fetch ordered ledger history and derived application status in `MetricsService`, with no new application or ledger columns.
+  - [x] Normalize each application into one acyclic canonical path that never double-counts it: `Applied` → `Responded` → optional `Online Assessment` → optional `Interview` → optional `Offer` → terminal outcome.
+  - [x] Allow legitimate stage skips, including direct interview and direct offer paths. Treat `Assessment Received` and `Online Assessment` as reaching the Online Assessment stage; use `Chat` as a company response without inventing a later stage.
+  - [x] Route early outcomes from the furthest stage actually reached: `Screened`, `Ghosted`, `Rejected`, and `Withdrawn`; route offer decisions to `Accepted`, `Declined`, `Withdrawn`, or `Rejected`.
+  - [x] Leave active applications at their furthest reached stage so the chart accounts for in-progress flow without pretending it has an outcome.
+  - [x] Aggregate identical transitions into positive-valued Sankey links, include only referenced nodes, and use stable unique node IDs so the bundled Sankey layout remains a directed acyclic graph.
+  - [x] Replace the Dashboard status bar chart with `ApplicationJourneySankeyChart`, using semantic stage/outcome colors, a wide responsive layout, gradient links, and node selection highlighting.
+  - [x] Add unit tests for screened rejection, post-response rejection, skipped OA, assessment-to-interview, withdrawal at multiple stages, ghosting, offer outcomes, active paths, link aggregation, and conservation of one application per path.
+  - [x] Confirm the bundled Sankey dependency is covered in `ACKNOWLEDGEMENTS.md` and the in-app About & Licenses view; add attribution if missing.
+- [ ] Chart: funnel diagram
   - of the applications, how many get some response (OA received, interview received, etc.)
   - how many do I get interviews for (i.e., skipped OA)
   - how many do I pass interviews for and receive an offer?
   - how many do I accept offer?
-  - [ ] Chart: Sankey diagrams: 
-    - applied
-    - responded to by company 
-      - by this point, either I get ghosted
-      - or resume screened (direct reject)
-      - or I receive an OA 
-      - or I receive an interview 
-    - move to interview stage 
-      - sometimes this skips the OA part but in general this means I passed the OA 
-      - this is also where I often withdraw, though withdraw is always a state I can go to 
-    - pass interview stage and receive offer 
-      - accept, reject, withdraw
-  - SwiftUI Native Sankey Diagrams: https://github.com/maxhumber/Sankey  
-    - would need to add to the third party opens ource software and attributions
 
 
 ## Exporting all User Data

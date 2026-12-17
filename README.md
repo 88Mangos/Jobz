@@ -38,7 +38,7 @@
 
 - **Dashboard & Analytics**:
   - **Applications Over Time**: Interactive line chart showing weekly application volume over time.
-  - **Status Breakdown**: Visual breakdown of applications across all status stages.
+  - **Application Journey Sankey**: Follow aggregate application flow through responses, assessments, interviews, offers, and terminal outcomes, including derived resume screening.
   - **Weekly Goal Donut Chart**: Track weekly progress towards application goals.
 - **Application & Ledger Management**:
   - Full application table view with search, filtering, and detail drawers.
@@ -69,7 +69,7 @@
 - **Framework**: Swift 5.9+, SwiftUI (macOS 14.0+)
 - **Database**: SQLite powered by [GRDB.swift](https://github.com/groue/GRDB.swift)
 - **Navigation**: `NavigationSplitView` with custom sidebar items.
-- **Charts**: Swift Charts (`Charts` framework).
+- **Charts**: Swift Charts (`Charts` framework) and the bundled native SwiftUI Sankey library.
 
 ```
 Jobz/
@@ -160,6 +160,11 @@ This application incorporates open-source software libraries. We gratefully ackn
   - **Author**: Guillermo González ([@gonzalezreal](https://github.com/gonzalezreal))
   - **License**: [MIT License](https://github.com/gonzalezreal/textual/blob/main/LICENSE)
   - **Notice**: Copyright (C) 2025 Guillermo González
+
+- **[Sankey](https://github.com/maxhumber/Sankey)**
+  - **Author**: Max Humber ([@maxhumber](https://github.com/maxhumber))
+  - **License**: [BSD 2-Clause License](https://github.com/maxhumber/Sankey/blob/main/LICENSE)
+  - **Notice**: Copyright (c) 2022 Max Humber
 
 For complete third-party license texts and copyright notices, please consult [`ACKNOWLEDGEMENTS.md`](ACKNOWLEDGEMENTS.md) or open the **About & Licenses** view directly in the application.
 

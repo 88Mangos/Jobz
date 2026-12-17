@@ -4,6 +4,7 @@ struct AboutView: View {
     @Environment(\.openURL) private var openURL
     @State private var isLicenseExpanded: Bool = false
     @State private var isTextualLicenseExpanded: Bool = false
+    @State private var isSankeyLicenseExpanded: Bool = false
     
     var body: some View {
         ScrollView {
@@ -195,6 +196,91 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
                             },
                             label: {
                                 Text(isTextualLicenseExpanded ? "Hide Full License Text" : "View Full MIT License Text")
+                                    .font(.caption)
+                                    .fontWeight(.medium)
+                                    .foregroundColor(.accentColor)
+                            }
+                        )
+                    }
+                    .padding(16)
+                    .background(Color(NSColor.secondarySystemFill))
+                    .cornerRadius(12)
+
+                    // Sankey Attribution Card
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack(alignment: .top) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack(spacing: 8) {
+                                    Text("Sankey")
+                                        .font(.headline)
+                                    Text("Bundled")
+                                        .font(.caption)
+                                        .padding(.horizontal, 6)
+                                        .padding(.vertical, 2)
+                                        .background(Color.blue.opacity(0.15))
+                                        .foregroundColor(.blue)
+                                        .cornerRadius(4)
+                                    Text("BSD 2-Clause")
+                                        .font(.caption)
+                                        .padding(.horizontal, 6)
+                                        .padding(.vertical, 2)
+                                        .background(Color.green.opacity(0.15))
+                                        .foregroundColor(.green)
+                                        .cornerRadius(4)
+                                }
+                                Text("A native SwiftUI Sankey diagram library.")
+                                    .font(.subheadline)
+                                    .foregroundColor(.secondary)
+                                Text("Copyright © 2022 Max Humber")
+                                    .font(.caption)
+                                    .fontWeight(.medium)
+                                    .foregroundColor(.secondary)
+                            }
+
+                            Spacer()
+
+                            Button(action: {
+                                if let url = URL(string: "https://github.com/maxhumber/Sankey") {
+                                    openURL(url)
+                                }
+                            }) {
+                                HStack(spacing: 4) {
+                                    Text("GitHub")
+                                    Image(systemName: "arrow.up.right.square")
+                                }
+                                .font(.caption)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(.blue)
+                        }
+
+                        DisclosureGroup(
+                            isExpanded: $isSankeyLicenseExpanded,
+                            content: {
+                                Text("""
+BSD 2-Clause License
+
+Copyright (c) 2022, Max Humber
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+""")
+                                .font(.system(.caption, design: .monospaced))
+                                .textSelection(.enabled)
+                                .padding(12)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(Color(NSColor.controlBackgroundColor))
+                                .cornerRadius(8)
+                                .padding(.top, 8)
+                            },
+                            label: {
+                                Text(isSankeyLicenseExpanded ? "Hide Full License Text" : "View Full BSD License Text")
                                     .font(.caption)
                                     .fontWeight(.medium)
                                     .foregroundColor(.accentColor)

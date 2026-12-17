@@ -44,7 +44,7 @@ SQL view combining `application` and `ledger` to compute dynamic pipeline metric
 
 ## 2. Analytics, Visuals & Scratchpad
 
-1. **Status Breakdown Chart:** Bar chart representing unique applications by current derived status (`Accepted`, `Offered`, `Rejected`, `Interviewing`, `Pending`, `Ghosted`).
+1. **Application Journey Sankey:** Canonical flow from application through responses, assessments, interviews, offers, active stages, and terminal outcomes, including derived resume screening.
 2. **Applications Over Time:** Line/Area chart plotting application volume over time using `applied_at`.
 3. **Weekly Goal Donut Chart:** SectorMark donut chart displaying progress towards a target number of applications per week.
 4. **Home Page Notes Dump:** Persistent quick-access scratchpad (`HomeNotesCard`) on the Dashboard for unattached notes, code snippets (supporting Python triple-quoted docstrings), and Markdown formatting with copy and edit capabilities (backed by `AppStorage`).
@@ -75,7 +75,7 @@ Jobz/
 ├── Views/
 │   ├── Dashboard/
 │   │   ├── DashboardView.swift     # Dashboard view layout
-│   │   ├── StatusBreakdownChart.swift
+│   │   ├── ApplicationJourneySankeyChart.swift
 │   │   ├── ApplicationsOverTimeChart.swift
 │   │   ├── WeeklyGoalDonutChart.swift
 │   │   └── HomeNotesCard.swift     # Persistent Markdown scratchpad & notes dump
@@ -276,42 +276,7 @@ extension AppDatabase {
 import SwiftUI
 import Charts
 
-// MARK: - Chart 1: Status Breakdown
-struct StatusBreakdownChart: View {
-    let records: [ApplicationStatusRecord]
-    
-    var statusCounts: [(status: ApplicationStatus, count: Int)] {
-        let grouped = Dictionary(grouping: records, by: { $0.status })
-        return ApplicationStatus.allCases.map { status in
-            (status: status, count: grouped[status]?.count ?? 0)
-        }
-    }
-    
-    var body: some View {
-        VStack(alignment: .leading) {
-            Text("Applications by Status")
-                .font(.headline)
-            
-            Chart(statusCounts, id: \.status) { item in
-                BarMark(
-                    x: .value("Status", item.status.rawValue),
-                    y: .value("Count", item.count)
-                )
-                .foregroundStyle(by: .value("Status", item.status.rawValue))
-                .annotation(position: .top) {
-                    if item.count > 0 {
-                        Text("\(item.count)")
-                            .font(.caption2)
-                    }
-                }
-            }
-            .frame(height: 220)
-        }
-        .padding()
-    }
-}
-
-// MARK: - Chart 2: Applications Over Time (Line Chart)
+// MARK: - Applications Over Time (Line Chart)
 struct ApplicationsOverTimeChart: View {
     let records: [ApplicationStatusRecord]
     

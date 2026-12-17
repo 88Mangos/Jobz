@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 ### Added
+- **Application Journey Sankey**: Added a canonical application-flow visualization with derived resume screening, stage skips, active paths, and terminal outcomes.
+- **Sankey Attribution**: Added BSD 2-Clause attribution for the bundled Sankey SwiftUI library to project documentation and the in-app licenses view.
 - **Explicit Application Outcomes**: Added Withdrawn and Declined timeline events and statuses so applications can be intentionally terminated at any stage while distinguishing candidate decisions from employer rejections.
 
 ### Removed
@@ -25,6 +27,7 @@
 - **Dashboard Chart Unchecked Metrics**: Modified unchecked metrics to render with low opacity instead of being completely removed, keeping the visual context intact while de-emphasizing inactive data series.
 
 ### Changed
+- **Dashboard Status Visualization**: Replaced the status bar chart with the application journey Sankey and retained the weekly goal as its companion dashboard card.
 - **Terminal Status Derivation**: The latest explicit terminal event now determines an application's final status, even after an offer, while later notes remain non-state-changing and Offered remains active until a decision is recorded.
 - **Summary Activity Prioritization**: The Summary tab now defaults to sorting by most recently updated and visually highlights active Pending and Interviewing applications.
 - **Quick Add Job Type (Duration) Dropdown**: Replaced the free-text duration field in `QuickAddView` with a smart `Job Type` dropdown picker containing standard options (*Full-time*, *Internship*, *Co-op*, *Part-time*, *Contract*), existing database values, and an "Add new..." option to align with `ApplicationTableView` and clarify role type entry.

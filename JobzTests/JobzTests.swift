@@ -113,6 +113,120 @@ final class JobzTests: XCTestCase {
         )
     }
 
+    func testApplicationJourneyMetrics() throws {
+        let dbQueue = try DatabaseQueue()
+        try AppDatabase.setupMigrations(dbQueue)
+        let service = ApplicationService(dbQueue: dbQueue)
+        let metricsService = MetricsService(dbQueue: dbQueue)
+        let recent = Date().addingTimeInterval(-3_600)
+        let old = Date().addingTimeInterval(-61 * 24 * 60 * 60)
+
+        let screened = try addJourneyApplication(
+            service: service, name: "Screened", start: recent,
+            events: [(60, .rejection)]
+        )
+        let respondedRejected = try addJourneyApplication(
+            service: service, name: "Responded Rejected", start: recent,
+            events: [(60, .chat), (120, .rejection)]
+        )
+        let directInterview = try addJourneyApplication(
+            service: service, name: "Direct Interview", start: recent,
+            events: [(60, .interview)]
+        )
+        let assessmentWithdrawal = try addJourneyApplication(
+            service: service, name: "Assessment Withdrawal", start: recent,
+            events: [(60, .assessmentReceived), (120, .interview), (180, .withdrawn)]
+        )
+        let earlyWithdrawal = try addJourneyApplication(
+            service: service, name: "Early Withdrawal", start: recent,
+            events: [(60, .withdrawn)]
+        )
+        let ghosted = try addJourneyApplication(
+            service: service, name: "Ghosted", start: old,
+            events: []
+        )
+        let accepted = try addJourneyApplication(
+            service: service, name: "Accepted", start: recent,
+            events: [(60, .offer), (120, .accepted)]
+        )
+        let declined = try addJourneyApplication(
+            service: service, name: "Declined", start: recent,
+            events: [(60, .offer), (120, .declined)]
+        )
+        let activeAssessment = try addJourneyApplication(
+            service: service, name: "Active Assessment", start: recent,
+            events: [(60, .assessmentReceived)]
+        )
+        _ = try addJourneyApplication(
+            service: service, name: "Direct Interview Two", start: recent,
+            events: [(60, .interview)]
+        )
+        let postOfferRejected = try addJourneyApplication(
+            service: service, name: "Post Offer Rejected", start: recent,
+            events: [(60, .offer), (120, .rejection)]
+        )
+
+        let metrics = try metricsService.fetchApplicationJourneyMetrics()
+        let paths = Dictionary(uniqueKeysWithValues: metrics.journeys.map {
+            ($0.applicationId, $0.nodes)
+        })
+
+        XCTAssertEqual(metrics.applicationCount, 11)
+        XCTAssertEqual(paths[screened], [.applied, .screened])
+        XCTAssertEqual(paths[respondedRejected], [.applied, .responded, .rejected])
+        XCTAssertEqual(paths[directInterview], [.applied, .responded, .interview])
+        XCTAssertEqual(
+            paths[assessmentWithdrawal],
+            [.applied, .responded, .onlineAssessment, .interview, .withdrawn]
+        )
+        XCTAssertEqual(paths[earlyWithdrawal], [.applied, .withdrawn])
+        XCTAssertEqual(paths[ghosted], [.applied, .ghosted])
+        XCTAssertEqual(paths[accepted], [.applied, .responded, .offer, .accepted])
+        XCTAssertEqual(paths[declined], [.applied, .responded, .offer, .declined])
+        XCTAssertEqual(paths[activeAssessment], [.applied, .responded, .onlineAssessment])
+        XCTAssertEqual(
+            paths[postOfferRejected],
+            [.applied, .responded, .offer, .rejected]
+        )
+
+        XCTAssertEqual(journeyLinkCount(metrics, from: .responded, to: .interview), 2)
+        XCTAssertEqual(journeyLinkCount(metrics, from: .applied, to: .screened), 1)
+        XCTAssertEqual(journeyLinkCount(metrics, from: .applied, to: .withdrawn), 1)
+        XCTAssertEqual(journeyLinkCount(metrics, from: .onlineAssessment, to: .interview), 1)
+        XCTAssertTrue(metrics.links.allSatisfy { $0.count > 0 })
+        XCTAssertEqual(Set(metrics.journeys.map(\.applicationId)).count, metrics.applicationCount)
+    }
+
+    private func addJourneyApplication(
+        service: ApplicationService,
+        name: String,
+        start: Date,
+        events: [(TimeInterval, EventType)]
+    ) throws -> Int64 {
+        var application = JobApplication(companyName: name, role: "Engineer")
+        try service.createApplication(&application, initialEventDate: start)
+        let applicationId = try XCTUnwrap(application.id)
+
+        for (offset, type) in events {
+            var entry = LedgerEntry(
+                createdAt: start.addingTimeInterval(offset),
+                type: type,
+                applicationId: applicationId,
+                update: nil
+            )
+            try service.addLedgerEntry(&entry)
+        }
+        return applicationId
+    }
+
+    private func journeyLinkCount(
+        _ metrics: ApplicationJourneyMetrics,
+        from source: ApplicationJourneyNode,
+        to target: ApplicationJourneyNode
+    ) -> Int {
+        metrics.links.first { $0.source == source && $0.target == target }?.count ?? 0
+    }
+
     func testCSVExporterFormatting() throws {
         // Plain text
         XCTAssertEqual(CSVExporter.formatField("Hello"), "Hello")

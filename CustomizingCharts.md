@@ -6,28 +6,30 @@ The Jobz dashboard utilizes Swift Charts to render beautiful and responsive anal
 
 To override the default colors for any chart, you need to use the `.chartForegroundStyleScale` modifier.
 
-### 1. Status Breakdown Chart
+### 1. Application Journey Sankey
 
-Open `Jobz/Views/Dashboard/StatusBreakdownChart.swift` and locate the `Chart` block.
+Open `Jobz/Views/Dashboard/ApplicationJourneySankeyChart.swift` and locate the `ApplicationJourneyNode.color` property.
 
-Add the `.chartForegroundStyleScale` modifier directly to the `Chart`, mapping each `ApplicationStatus` to a specific SwiftUI `Color`:
+Each stage and outcome maps directly to a SwiftUI `Color`:
 
 ```swift
-Chart(statusCounts, id: \.status) { item in
-    BarMark(
-        x: .value("Status", item.status.rawValue),
-        y: .value("Count", item.count)
-    )
-    .foregroundStyle(by: .value("Status", item.status.rawValue))
+private extension ApplicationJourneyNode {
+    var color: Color {
+        switch self {
+        case .applied: return .blue
+        case .responded: return .cyan
+        case .onlineAssessment: return .purple
+        case .interview: return .orange
+        case .offer: return .mint
+        case .screened: return .brown
+        case .ghosted: return .gray
+        case .rejected: return .red
+        case .withdrawn: return .secondary
+        case .accepted: return .green
+        case .declined: return .pink
+        }
+    }
 }
-.chartForegroundStyleScale([
-    "Accepted": Color.green,
-    "Offered": Color.mint,
-    "Interviewing": Color.blue,
-    "Pending": Color.gray,
-    "Ghosted": Color.orange,
-    "Rejected": Color.red
-])
 ```
 
 ### 2. Applications Over Time (Line/Area Chart)
