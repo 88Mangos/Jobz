@@ -2,7 +2,7 @@
 - [x] Cleanup: Remove the Notes Dump on dashboard. Apple notes is sufficient for this, unless I get Jobz to work on my iPhone too. Wouldn't want to publish to app store yet to be honest.
 - [ ] Maybe Cleanup: Scratchpad and Quickadd are very similar things.
 - [ ] Improvement: on summary timeline that's the best way to pick what events to edit, but the tab that pops up for me to edit the event and notes doesn't resize accordingly. Need to be a bit cleaner there. 
-- [ ] Cleanup: I thought I would use the musings more but it's not really useful. Any ramblings go into my voice memos or apple notes. 
+- [x] Cleanup: I thought I would use the musings more but it's not really useful. Any ramblings go into my voice memos or apple notes.
 - [ ] New Feature: Make it such that when I get an interview received or OA received event, I get prompted for a deadline
   - [ ] Then I can have an OA rescheduled event that modifies the deadline of an OA 
 - [ ] New Feature: Also have on the dashboard upcoming events for pending 

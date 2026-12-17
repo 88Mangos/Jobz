@@ -4,6 +4,7 @@
 
 ### Removed
 - **Dashboard Notes Dump**: Removed the unused dashboard notes card while retaining legacy notes in full backup exports for data portability.
+- **Musings Tab**: Removed the unused Musings sidebar tab while retaining legacy musings in full backup exports for data portability.
 
 ### Fixed
 - **Quick Add Initial Applied Event Creation**: Fixed a bug where creating an application via Quick Add, spreadsheet quick-add, or the modal form did not insert the initial `.applied` event into the ledger. Implemented `didInsert` on `JobApplication` and properly returned mutated record models with SQLite-generated auto-increment IDs in `ApplicationService.createApplication`.
