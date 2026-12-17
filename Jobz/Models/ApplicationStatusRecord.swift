@@ -5,6 +5,8 @@ enum ApplicationStatus: String, Codable, CaseIterable, Identifiable {
     case accepted = "Accepted"
     case offered = "Offered"
     case rejected = "Rejected"
+    case withdrawn = "Withdrawn"
+    case declined = "Declined"
     case interviewing = "Interviewing"
     case pending = "Pending"
     case ghosted = "Ghosted"
@@ -13,9 +15,9 @@ enum ApplicationStatus: String, Codable, CaseIterable, Identifiable {
 
     var isActive: Bool {
         switch self {
-        case .interviewing, .pending:
+        case .offered, .interviewing, .pending:
             return true
-        case .accepted, .offered, .rejected, .ghosted:
+        case .accepted, .declined, .withdrawn, .rejected, .ghosted:
             return false
         }
     }

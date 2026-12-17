@@ -8,6 +8,8 @@ struct StatusBadgeView: View {
         case .accepted: return .green
         case .offered: return .green
         case .rejected: return .red
+        case .withdrawn: return .gray
+        case .declined: return .pink
         case .interviewing: return .orange
         case .pending: return .blue
         case .ghosted: return .gray

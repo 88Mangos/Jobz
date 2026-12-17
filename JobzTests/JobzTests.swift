@@ -8,11 +8,109 @@ final class JobzTests: XCTestCase {
     func testActiveApplicationStatuses() {
         XCTAssertTrue(ApplicationStatus.pending.isActive)
         XCTAssertTrue(ApplicationStatus.interviewing.isActive)
+        XCTAssertTrue(ApplicationStatus.offered.isActive)
 
         XCTAssertFalse(ApplicationStatus.accepted.isActive)
-        XCTAssertFalse(ApplicationStatus.offered.isActive)
+        XCTAssertFalse(ApplicationStatus.declined.isActive)
+        XCTAssertFalse(ApplicationStatus.withdrawn.isActive)
         XCTAssertFalse(ApplicationStatus.rejected.isActive)
         XCTAssertFalse(ApplicationStatus.ghosted.isActive)
+    }
+
+    func testExplicitTerminalApplicationStatuses() throws {
+        let dbQueue = try DatabaseQueue()
+        try AppDatabase.setupMigrations(dbQueue)
+        let service = ApplicationService(dbQueue: dbQueue)
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+
+        var withdrawnApp = JobApplication(companyName: "Withdraw Corp", role: "Engineer")
+        try service.createApplication(&withdrawnApp, initialEventDate: start)
+        var withdrawn = LedgerEntry(
+            createdAt: start.addingTimeInterval(60),
+            type: .withdrawn,
+            applicationId: try XCTUnwrap(withdrawnApp.id),
+            update: nil
+        )
+        try service.addLedgerEntry(&withdrawn)
+
+        var declinedApp = JobApplication(companyName: "Decline Corp", role: "Engineer")
+        try service.createApplication(&declinedApp, initialEventDate: start)
+        let declinedAppId = try XCTUnwrap(declinedApp.id)
+        var offer = LedgerEntry(
+            createdAt: start.addingTimeInterval(60),
+            type: .offer,
+            applicationId: declinedAppId,
+            update: nil
+        )
+        try service.addLedgerEntry(&offer)
+        XCTAssertEqual(
+            try service.fetchApplications().first { $0.applicationId == declinedAppId }?.status,
+            .offered
+        )
+        var declined = LedgerEntry(
+            createdAt: start.addingTimeInterval(120),
+            type: .declined,
+            applicationId: declinedAppId,
+            update: nil
+        )
+        try service.addLedgerEntry(&declined)
+
+        let records = try service.fetchApplications()
+        XCTAssertEqual(records.first { $0.applicationId == withdrawnApp.id }?.status, .withdrawn)
+        XCTAssertEqual(records.first { $0.applicationId == declinedApp.id }?.status, .declined)
+    }
+
+    func testLatestTerminalEventWinsAndPersistsAcrossUpdates() throws {
+        let dbQueue = try DatabaseQueue()
+        try AppDatabase.setupMigrations(dbQueue)
+        let service = ApplicationService(dbQueue: dbQueue)
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+
+        var app = JobApplication(companyName: "Terminal Corp", role: "Engineer")
+        try service.createApplication(&app, initialEventDate: start)
+        let appId = try XCTUnwrap(app.id)
+
+        for (offset, type) in [
+            (60.0, EventType.offer),
+            (120.0, .rejection)
+        ] {
+            var entry = LedgerEntry(
+                createdAt: start.addingTimeInterval(offset),
+                type: type,
+                applicationId: appId,
+                update: nil
+            )
+            try service.addLedgerEntry(&entry)
+        }
+
+        XCTAssertEqual(
+            try service.fetchApplications().first { $0.applicationId == appId }?.status,
+            .rejected
+        )
+
+        var update = LedgerEntry(
+            createdAt: start.addingTimeInterval(180),
+            type: .update,
+            applicationId: appId,
+            update: "Follow-up note"
+        )
+        try service.addLedgerEntry(&update)
+        XCTAssertEqual(
+            try service.fetchApplications().first { $0.applicationId == appId }?.status,
+            .rejected
+        )
+
+        var withdrawn = LedgerEntry(
+            createdAt: start.addingTimeInterval(240),
+            type: .withdrawn,
+            applicationId: appId,
+            update: nil
+        )
+        try service.addLedgerEntry(&withdrawn)
+        XCTAssertEqual(
+            try service.fetchApplications().first { $0.applicationId == appId }?.status,
+            .withdrawn
+        )
     }
 
     func testCSVExporterFormatting() throws {

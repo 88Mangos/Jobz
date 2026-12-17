@@ -12,6 +12,8 @@ enum EventType: String, Codable, CaseIterable, Identifiable {
     case update = "Update"
     case offer = "Offer"
     case rejection = "Rejection"
+    case withdrawn = "Withdrawn"
+    case declined = "Declined"
     case accepted = "Accepted"
     
     var id: String { rawValue }
@@ -27,6 +29,8 @@ enum EventType: String, Codable, CaseIterable, Identifiable {
         case .update: return .teal
         case .offer: return .mint
         case .rejection: return .red
+        case .withdrawn: return .gray
+        case .declined: return .pink
         case .accepted: return .green
         }
     }

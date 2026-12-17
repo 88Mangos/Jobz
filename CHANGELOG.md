@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- **Explicit Application Outcomes**: Added Withdrawn and Declined timeline events and statuses so applications can be intentionally terminated at any stage while distinguishing candidate decisions from employer rejections.
+
 ### Removed
 - **Dashboard Notes Dump**: Removed the unused dashboard notes card while retaining legacy notes in full backup exports for data portability.
 - **Musings Tab**: Removed the unused Musings sidebar tab while retaining legacy musings in full backup exports for data portability.
@@ -22,6 +25,7 @@
 - **Dashboard Chart Unchecked Metrics**: Modified unchecked metrics to render with low opacity instead of being completely removed, keeping the visual context intact while de-emphasizing inactive data series.
 
 ### Changed
+- **Terminal Status Derivation**: The latest explicit terminal event now determines an application's final status, even after an offer, while later notes remain non-state-changing and Offered remains active until a decision is recorded.
 - **Summary Activity Prioritization**: The Summary tab now defaults to sorting by most recently updated and visually highlights active Pending and Interviewing applications.
 - **Quick Add Job Type (Duration) Dropdown**: Replaced the free-text duration field in `QuickAddView` with a smart `Job Type` dropdown picker containing standard options (*Full-time*, *Internship*, *Co-op*, *Part-time*, *Contract*), existing database values, and an "Add new..." option to align with `ApplicationTableView` and clarify role type entry.
 - Dashboard Line Chart date filters are now optional and inactive by default, with a "Reset" button to clear the date bounds.

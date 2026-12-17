@@ -32,6 +32,8 @@ struct StatusBreakdownChart: View {
             .chartForegroundStyleScale([
                 "Accepted": Color.green,
                 "Offered": Color.mint,
+                "Declined": Color.pink,
+                "Withdrawn": Color.gray,
                 "Interviewing": Color.blue,
                 "Pending": Color.gray,
                 "Ghosted": Color.orange,
