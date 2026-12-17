@@ -10,6 +10,7 @@
 		71AD656F302BE8D60097C576 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = 71AD656E302BE8D60097C576 /* GRDB */; };
 		71D5813B302E6C5000C01D09 /* Textual in Frameworks */ = {isa = PBXBuildFile; productRef = 71D5813A302E6C5000C01D09 /* Textual */; };
 		71E000033104000000000001 /* Sankey in Frameworks */ = {isa = PBXBuildFile; productRef = 71E000023104000000000001 /* Sankey */; };
+		71E000063104000000000001 /* Inject in Frameworks */ = {isa = PBXBuildFile; productRef = 71E000053104000000000001 /* Inject */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -58,6 +59,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				71E000063104000000000001 /* Inject in Frameworks */,
 				71E000033104000000000001 /* Sankey in Frameworks */,
 				71D5813B302E6C5000C01D09 /* Textual in Frameworks */,
 				71AD656F302BE8D60097C576 /* GRDB in Frameworks */,
@@ -124,6 +126,7 @@
 				71AD656E302BE8D60097C576 /* GRDB */,
 				71D5813A302E6C5000C01D09 /* Textual */,
 				71E000023104000000000001 /* Sankey */,
+				71E000053104000000000001 /* Inject */,
 			);
 			productName = Jobz;
 			productReference = 71AD6543302BE7F90097C576 /* Jobz.app */;
@@ -211,6 +214,7 @@
 				71AD656D302BE8D60097C576 /* XCRemoteSwiftPackageReference "GRDB" */,
 				71D58139302E6C5000C01D09 /* XCRemoteSwiftPackageReference "textual" */,
 				71E000013104000000000001 /* XCLocalSwiftPackageReference "Vendor/Sankey" */,
+				71E000043104000000000001 /* XCRemoteSwiftPackageReference "Inject" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 71AD6544302BE7F90097C576 /* Products */;
@@ -609,6 +613,14 @@
 				minimumVersion = 0.5.0;
 			};
 		};
+		71E000043104000000000001 /* XCRemoteSwiftPackageReference "Inject" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/krzysztofzablocki/Inject.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.2.4;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -633,6 +645,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 71E000013104000000000001 /* XCLocalSwiftPackageReference "Vendor/Sankey" */;
 			productName = Sankey;
+		};
+		71E000053104000000000001 /* Inject */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 71E000043104000000000001 /* XCRemoteSwiftPackageReference "Inject" */;
+			productName = Inject;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

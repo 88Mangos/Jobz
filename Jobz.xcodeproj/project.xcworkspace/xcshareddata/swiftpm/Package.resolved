@@ -1,5 +1,5 @@
 {
-  "originHash" : "216ab463d0543d00d2732c1c2f651635a00171df2f5d3b53fe43071ad191829f",
+  "originHash" : "e07c7b977c8fccf5e488721fb461c904fe389878e04f24edbe8314b3443c8da7",
   "pins" : [
     {
       "identity" : "grdb.swift",
@@ -8,6 +8,15 @@
       "state" : {
         "revision" : "b83108d10f42680d78f23fe4d4d80fc88dab3212",
         "version" : "7.11.1"
+      }
+    },
+    {
+      "identity" : "inject",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/krzysztofzablocki/Inject.git",
+      "state" : {
+        "revision" : "f53380e986a8b056e37d7ce9ca68de610b8415ef",
+        "version" : "1.6.0"
       }
     },
     {

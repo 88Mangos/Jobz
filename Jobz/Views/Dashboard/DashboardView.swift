@@ -1,6 +1,8 @@
 import SwiftUI
+import Inject
 
 struct DashboardView: View {
+    @ObserveInjection var inject
     @State private var records: [ApplicationStatusRecord] = []
     private let metricsService = MetricsService()
     
@@ -19,13 +21,14 @@ struct DashboardView: View {
                     Spacer()
                 }
                 
-                HomeNotesCard()
+//                HomeNotesCard()
             }
             .padding()
         }
         .onAppear {
             loadMetrics()
         }
+        .enableInjection()
     }
     
     private func loadMetrics() {
