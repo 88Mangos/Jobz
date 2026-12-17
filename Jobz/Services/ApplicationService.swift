@@ -54,6 +54,12 @@ struct ApplicationService {
         }
     }
     
+    func updateLedgerEntry(_ entry: LedgerEntry) throws {
+        try dbQueue.write { db in
+            try entry.update(db)
+        }
+    }
+    
     func fetchApplications() throws -> [ApplicationStatusRecord] {
         try dbQueue.read { db in
             try ApplicationStatusRecord.fetchAll(db, sql: "SELECT * FROM application_status_view ORDER BY lastUpdated DESC")

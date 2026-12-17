@@ -1,5 +1,5 @@
 # Features Left
-- [ ] Clarify & Separate Scratchpad vs. Quick Add (they serve different purposes):
+- [x] Clarify & Separate Scratchpad vs. Quick Add (they serve different purposes):
   - Rename **Quick Add** to **New Application** (or similar) — for starting new applications.
   - Rename **Scratchpad** to **Edit Application** (or similar) — has the horizontal history, and should let you either add a new timeline event or update an existing one (just like in the summary right sidebar).
 
