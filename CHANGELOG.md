@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- **Edit Application Dropdown Sorting**: Added a sort menu to **Edit Application** (`ScratchpadView`) allowing sorting by Last Updated (default), Company, Role, Applied Date, or ID in ascending or descending order.
 - **Edit Application Timeline Event Editing**: Added support for selecting and updating existing timeline events (event type, date, timezone, and Markdown notes) directly from the horizontal history in **Edit Application** (`ScratchpadView`), alongside adding new events.
 - **Application Journey Sankey**: Added a canonical application-flow visualization with derived resume screening, stage skips, active paths, and terminal outcomes.
 - **Sankey Attribution**: Added BSD 2-Clause attribution for the bundled Sankey SwiftUI library to project documentation and the in-app licenses view.

@@ -647,6 +647,95 @@ final class JobzTests: XCTestCase {
         let ledgerEntries = try service.fetchLedgerEntries(for: appId)
         XCTAssertEqual(ledgerEntries.count, 0)
     }
+
+    func testApplicationStatusRecordSorting() {
+        let baseDate = Date(timeIntervalSince1970: 1_800_000_000)
+        let alpha = ApplicationStatusRecord(
+            applicationId: 1,
+            companyName: "Alpha",
+            role: "Backend Engineer",
+            roleExtraNotes: nil,
+            duration: nil,
+            location: nil,
+            season: nil,
+            notes: nil,
+            numInterviews: 0,
+            numOAs: 0,
+            appliedAt: baseDate.addingTimeInterval(100),
+            lastUpdated: baseDate.addingTimeInterval(300),
+            statusRaw: ApplicationStatus.pending.rawValue
+        )
+        let beta = ApplicationStatusRecord(
+            applicationId: 2,
+            companyName: "Beta",
+            role: "Analytics Engineer",
+            roleExtraNotes: nil,
+            duration: nil,
+            location: nil,
+            season: nil,
+            notes: nil,
+            numInterviews: 0,
+            numOAs: 0,
+            appliedAt: baseDate.addingTimeInterval(300),
+            lastUpdated: baseDate.addingTimeInterval(100),
+            statusRaw: ApplicationStatus.pending.rawValue
+        )
+        let gamma = ApplicationStatusRecord(
+            applicationId: 3,
+            companyName: "Gamma",
+            role: "Systems Engineer",
+            roleExtraNotes: nil,
+            duration: nil,
+            location: nil,
+            season: nil,
+            notes: nil,
+            numInterviews: 0,
+            numOAs: 0,
+            appliedAt: baseDate.addingTimeInterval(200),
+            lastUpdated: baseDate.addingTimeInterval(500),
+            statusRaw: ApplicationStatus.pending.rawValue
+        )
+
+        let records = [beta, alpha, gamma]
+
+        // Default lastUpdated descending: gamma (500), alpha (300), beta (100)
+        XCTAssertEqual(
+            ApplicationStatusRecord.sorted(records, by: .lastUpdated, ascending: ApplicationSortOption.lastUpdated.defaultAscending).map(\.applicationId),
+            [3, 1, 2]
+        )
+        XCTAssertEqual(
+            ApplicationStatusRecord.sorted(records, by: .lastUpdated, ascending: true).map(\.applicationId),
+            [2, 1, 3]
+        )
+
+        // Company ascending: Alpha (1), Beta (2), Gamma (3)
+        XCTAssertEqual(
+            ApplicationStatusRecord.sorted(records, by: .company, ascending: ApplicationSortOption.company.defaultAscending).map(\.applicationId),
+            [1, 2, 3]
+        )
+
+        // Role ascending: Analytics (2), Backend (1), Systems (3)
+        XCTAssertEqual(
+            ApplicationStatusRecord.sorted(records, by: .role, ascending: ApplicationSortOption.role.defaultAscending).map(\.applicationId),
+            [2, 1, 3]
+        )
+
+        // Applied Date descending: Beta (300), Gamma (200), Alpha (100)
+        XCTAssertEqual(
+            ApplicationStatusRecord.sorted(records, by: .appliedAt, ascending: ApplicationSortOption.appliedAt.defaultAscending).map(\.applicationId),
+            [2, 3, 1]
+        )
+
+        // ID ascending & descending
+        XCTAssertEqual(
+            ApplicationStatusRecord.sorted(records, by: .applicationId, ascending: true).map(\.applicationId),
+            [1, 2, 3]
+        )
+        XCTAssertEqual(
+            ApplicationStatusRecord.sorted(records, by: .applicationId, ascending: false).map(\.applicationId),
+            [3, 2, 1]
+        )
+    }
 }
 
 

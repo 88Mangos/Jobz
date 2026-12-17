@@ -68,3 +68,73 @@ struct ApplicationStatusRecord: FetchableRecord, Decodable, Identifiable {
         ApplicationStatus(rawValue: statusRaw) ?? .pending
     }
 }
+
+enum ApplicationSortOption: String, CaseIterable, Identifiable {
+    case lastUpdated = "Last Updated"
+    case company = "Company"
+    case role = "Role"
+    case appliedAt = "Applied Date"
+    case applicationId = "ID"
+
+    var id: String { rawValue }
+
+    var defaultAscending: Bool {
+        switch self {
+        case .lastUpdated, .appliedAt:
+            return false
+        case .company, .role, .applicationId:
+            return true
+        }
+    }
+}
+
+extension ApplicationStatusRecord {
+    static func sorted(
+        _ records: [ApplicationStatusRecord],
+        by option: ApplicationSortOption,
+        ascending: Bool
+    ) -> [ApplicationStatusRecord] {
+        records.sorted { lhs, rhs in
+            let comparison: ComparisonResult
+            switch option {
+            case .lastUpdated:
+                comparison = compareDates(lhs.sortLastUpdated, rhs.sortLastUpdated)
+            case .company:
+                comparison = lhs.companyName.localizedCaseInsensitiveCompare(rhs.companyName)
+            case .role:
+                comparison = lhs.role.localizedCaseInsensitiveCompare(rhs.role)
+            case .appliedAt:
+                comparison = compareDates(lhs.sortAppliedAt, rhs.sortAppliedAt)
+            case .applicationId:
+                comparison = compareIds(lhs.applicationId, rhs.applicationId)
+            }
+
+            if comparison != .orderedSame {
+                return ascending ? (comparison == .orderedAscending) : (comparison == .orderedDescending)
+            }
+
+            // Deterministic tie-breakers: company -> role -> applicationId
+            let companyCmp = lhs.companyName.localizedCaseInsensitiveCompare(rhs.companyName)
+            if companyCmp != .orderedSame {
+                return companyCmp == .orderedAscending
+            }
+            let roleCmp = lhs.role.localizedCaseInsensitiveCompare(rhs.role)
+            if roleCmp != .orderedSame {
+                return roleCmp == .orderedAscending
+            }
+            return lhs.applicationId < rhs.applicationId
+        }
+    }
+
+    private static func compareDates(_ lhs: Date, _ rhs: Date) -> ComparisonResult {
+        if lhs < rhs { return .orderedAscending }
+        if lhs > rhs { return .orderedDescending }
+        return .orderedSame
+    }
+
+    private static func compareIds(_ lhs: Int64, _ rhs: Int64) -> ComparisonResult {
+        if lhs < rhs { return .orderedAscending }
+        if lhs > rhs { return .orderedDescending }
+        return .orderedSame
+    }
+}

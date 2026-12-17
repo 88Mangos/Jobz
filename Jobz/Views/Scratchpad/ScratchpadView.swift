@@ -7,6 +7,8 @@ struct ScratchpadView: View {
     @State private var timeline: [LedgerEntry] = []
     
     @State private var selectedApplicationId: Int64? = nil
+    @State private var sortOption: ApplicationSortOption = .lastUpdated
+    @State private var sortAscending: Bool = ApplicationSortOption.lastUpdated.defaultAscending
     @State private var editingEntry: LedgerEntry? = nil
     @State private var date = Date()
     @State private var timezone: String? = ScratchpadView.defaultTimezone
@@ -34,15 +36,7 @@ struct ScratchpadView: View {
     }
     
     private var sortedApplications: [ApplicationStatusRecord] {
-        applications.sorted {
-            if $0.companyName.localizedCaseInsensitiveCompare($1.companyName) == .orderedSame {
-                if $0.role.localizedCaseInsensitiveCompare($1.role) == .orderedSame {
-                    return $0.applicationId < $1.applicationId
-                }
-                return $0.role.localizedCaseInsensitiveCompare($1.role) == .orderedAscending
-            }
-            return $0.companyName.localizedCaseInsensitiveCompare($1.companyName) == .orderedAscending
-        }
+        ApplicationStatusRecord.sorted(applications, by: sortOption, ascending: sortAscending)
     }
     
     var body: some View {
@@ -58,6 +52,29 @@ struct ScratchpadView: View {
                     }
                     .pickerStyle(.menu)
                     .frame(width: 280)
+
+                    Menu {
+                        Picker("Sort By", selection: Binding(
+                            get: { sortOption },
+                            set: { newValue in
+                                sortOption = newValue
+                                sortAscending = newValue.defaultAscending
+                            }
+                        )) {
+                            ForEach(ApplicationSortOption.allCases) { option in
+                                Text(option.rawValue).tag(option)
+                            }
+                        }
+                        Divider()
+                        Picker("Order", selection: $sortAscending) {
+                            Text("Ascending").tag(true)
+                            Text("Descending").tag(false)
+                        }
+                    } label: {
+                        Label(sortOption.rawValue, systemImage: "arrow.up.arrow.down")
+                    }
+                    .fixedSize()
+                    .help("Sort applications (\(sortOption.rawValue), \(sortAscending ? "Ascending" : "Descending"))")
                     
                     Picker("Event Type", selection: $type) {
                         ForEach(EventType.allCases) { t in
@@ -267,6 +284,7 @@ struct ScratchpadView: View {
                 try applicationService.addLedgerEntry(&entry)
             }
             resetToNewEvent()
+            loadApplications()
             loadTimeline(for: appId)
         } catch {
             print("Failed to save note: \(error)")
