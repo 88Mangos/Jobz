@@ -1,14 +1,64 @@
 import SwiftUI
 import Charts
 
+enum ChartDateFilterMode: String, CaseIterable, Identifiable {
+    case relative = "Relative"
+    case dateRange = "Date Range"
+
+    var id: String { rawValue }
+}
+
+enum RelativeDateUnit: String, CaseIterable, Identifiable {
+    case day = "day"
+    case week = "week"
+    case month = "month"
+    case year = "year"
+
+    var id: String { rawValue }
+
+    var calendarComponent: Calendar.Component {
+        switch self {
+        case .day: return .day
+        case .week: return .weekOfYear
+        case .month: return .month
+        case .year: return .year
+        }
+    }
+
+    func label(for count: Int) -> String {
+        count == 1 ? rawValue : "\(rawValue)s"
+    }
+}
+
+struct ChartDateFilter: Equatable {
+    var isEnabled: Bool = false
+    var mode: ChartDateFilterMode = .relative
+    var relativeCount: Int = 1
+    var relativeUnit: RelativeDateUnit = .month
+    var startDate: Date = Calendar.current.date(byAdding: .month, value: -6, to: Date()) ?? Date()
+    var endDate: Date = Date()
+
+    func effectiveRange(relativeTo now: Date = Date(), calendar: Calendar = .current) -> (start: Date?, end: Date?) {
+        guard isEnabled else {
+            return (nil, nil)
+        }
+        switch mode {
+        case .relative:
+            let clampedCount = max(1, relativeCount)
+            let start = calendar.date(byAdding: relativeUnit.calendarComponent, value: -clampedCount, to: now) ?? now
+            return (start, now)
+        case .dateRange:
+            return (startDate, endDate)
+        }
+    }
+}
+
 struct ApplicationsOverTimeChart: View {
     let metricsService = MetricsService()
     
     @State private var timeData: [MetricsService.TimeSeriesDataPoint] = []
     
-    @State private var isFilteringByDate: Bool = false
-    @State private var startDate: Date = Calendar.current.date(byAdding: .month, value: -6, to: Date()) ?? Date()
-    @State private var endDate: Date = Date()
+    @State private var dateFilter = ChartDateFilter()
     
     @State private var showApplications: Bool = true
     @State private var showInterviews: Bool = true
@@ -60,17 +110,57 @@ struct ApplicationsOverTimeChart: View {
                 
                 // Date Filter
                 VStack(alignment: .leading, spacing: 8) {
-                    Toggle("Filter by Date", isOn: $isFilteringByDate)
+                    Toggle("Filter by Date", isOn: $dateFilter.isEnabled)
                         .toggleStyle(.switch)
                     
-                    if isFilteringByDate {
-                        DatePicker("From", selection: $startDate, displayedComponents: .date)
-                            .labelsHidden()
-                        DatePicker("To", selection: $endDate, displayedComponents: .date)
-                            .labelsHidden()
+                    if dateFilter.isEnabled {
+                        Picker("Filter Mode", selection: $dateFilter.mode) {
+                            ForEach(ChartDateFilterMode.allCases) { mode in
+                                Text(mode.rawValue).tag(mode)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .controlSize(.small)
+
+                        switch dateFilter.mode {
+                        case .relative:
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("Last")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                                HStack(spacing: 6) {
+                                    Picker("Count", selection: $dateFilter.relativeCount) {
+                                        ForEach(1...30, id: \.self) { count in
+                                            Text("\(count)").tag(count)
+                                        }
+                                    }
+                                    .labelsHidden()
+                                    .frame(width: 60)
+
+                                    Picker("Unit", selection: $dateFilter.relativeUnit) {
+                                        ForEach(RelativeDateUnit.allCases) { unit in
+                                            Text(unit.label(for: dateFilter.relativeCount)).tag(unit)
+                                        }
+                                    }
+                                    .labelsHidden()
+                                    .frame(maxWidth: .infinity)
+                                }
+                            }
+                        case .dateRange:
+                            VStack(alignment: .leading, spacing: 4) {
+                                DatePicker("From", selection: $dateFilter.startDate, displayedComponents: .date)
+                                    .labelsHidden()
+                                Text("to")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                                DatePicker("To", selection: $dateFilter.endDate, displayedComponents: .date)
+                                    .labelsHidden()
+                            }
+                        }
                         
                         Button("Reset") {
-                            isFilteringByDate = false
+                            dateFilter.isEnabled = false
                         }
                         .buttonStyle(.plain)
                         .foregroundColor(.blue)
@@ -109,7 +199,7 @@ struct ApplicationsOverTimeChart: View {
                 
                 Spacer()
             }
-            .frame(width: 170)
+            .frame(width: 190)
             
             // Chart Section
             Chart {
@@ -191,17 +281,14 @@ struct ApplicationsOverTimeChart: View {
         .background(Color(NSColor.controlBackgroundColor))
         .cornerRadius(10)
         .shadow(radius: 2)
-        .onChange(of: isFilteringByDate) { _ in loadData() }
-        .onChange(of: startDate) { _ in loadData() }
-        .onChange(of: endDate) { _ in loadData() }
+        .onChange(of: dateFilter) { _ in loadData() }
         .onAppear { loadData() }
     }
     
     private func loadData() {
         do {
-            let fetchStart = isFilteringByDate ? startDate : nil
-            let fetchEnd = isFilteringByDate ? endDate : nil
-            let rawData = try metricsService.fetchTimeSeriesData(startDate: fetchStart, endDate: fetchEnd)
+            let range = dateFilter.effectiveRange()
+            let rawData = try metricsService.fetchTimeSeriesData(startDate: range.start, endDate: range.end)
             
             if let firstDate = rawData.first?.weekStart, let lastDate = rawData.last?.weekStart {
                 var filledData: [MetricsService.TimeSeriesDataPoint] = []

@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- **Dashboard Chart Relative Date Filter**: Added a **Relative** vs **Date Range** mode selector to the `ApplicationsOverTimeChart` date filter, allowing filtering by a configurable number of days, weeks, months, or years in addition to fixed start/end dates.
 - **Edit Application Dropdown Sorting**: Added a sort menu to **Edit Application** (`ScratchpadView`) allowing sorting by Last Updated (default), Company, Role, Applied Date, or ID in ascending or descending order.
 - **Edit Application Timeline Event Editing**: Added support for selecting and updating existing timeline events (event type, date, timezone, and Markdown notes) directly from the horizontal history in **Edit Application** (`ScratchpadView`), alongside adding new events.
 - **Application Journey Sankey**: Added a canonical application-flow visualization with derived resume screening, stage skips, active paths, and terminal outcomes.

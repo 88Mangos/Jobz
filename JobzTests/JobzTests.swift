@@ -736,6 +736,64 @@ final class JobzTests: XCTestCase {
             [3, 2, 1]
         )
     }
+
+    func testChartDateFilterEffectiveRange() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+        var filter = ChartDateFilter()
+        // Disabled by default
+        let disabledRange = filter.effectiveRange(relativeTo: now, calendar: calendar)
+        XCTAssertNil(disabledRange.start)
+        XCTAssertNil(disabledRange.end)
+
+        // Relative mode: 7 days
+        filter.isEnabled = true
+        filter.mode = .relative
+        filter.relativeCount = 7
+        filter.relativeUnit = .day
+        let sevenDaysRange = filter.effectiveRange(relativeTo: now, calendar: calendar)
+        XCTAssertEqual(sevenDaysRange.start, calendar.date(byAdding: .day, value: -7, to: now))
+        XCTAssertEqual(sevenDaysRange.end, now)
+
+        // Relative mode: 2 weeks
+        filter.relativeCount = 2
+        filter.relativeUnit = .week
+        let twoWeeksRange = filter.effectiveRange(relativeTo: now, calendar: calendar)
+        XCTAssertEqual(twoWeeksRange.start, calendar.date(byAdding: .weekOfYear, value: -2, to: now))
+        XCTAssertEqual(twoWeeksRange.end, now)
+
+        // Relative mode: 3 months
+        filter.relativeCount = 3
+        filter.relativeUnit = .month
+        let threeMonthsRange = filter.effectiveRange(relativeTo: now, calendar: calendar)
+        XCTAssertEqual(threeMonthsRange.start, calendar.date(byAdding: .month, value: -3, to: now))
+        XCTAssertEqual(threeMonthsRange.end, now)
+
+        // Relative mode: 1 year
+        filter.relativeCount = 1
+        filter.relativeUnit = .year
+        let oneYearRange = filter.effectiveRange(relativeTo: now, calendar: calendar)
+        XCTAssertEqual(oneYearRange.start, calendar.date(byAdding: .year, value: -1, to: now))
+        XCTAssertEqual(oneYearRange.end, now)
+
+        // Singular / plural unit labels
+        XCTAssertEqual(RelativeDateUnit.day.label(for: 1), "day")
+        XCTAssertEqual(RelativeDateUnit.day.label(for: 5), "days")
+        XCTAssertEqual(RelativeDateUnit.month.label(for: 1), "month")
+        XCTAssertEqual(RelativeDateUnit.month.label(for: 6), "months")
+
+        // Fixed date range mode
+        let customStart = now.addingTimeInterval(-86_400 * 10)
+        let customEnd = now.addingTimeInterval(-86_400)
+        filter.mode = .dateRange
+        filter.startDate = customStart
+        filter.endDate = customEnd
+        let customRange = filter.effectiveRange(relativeTo: now, calendar: calendar)
+        XCTAssertEqual(customRange.start, customStart)
+        XCTAssertEqual(customRange.end, customEnd)
+    }
 }
 
 

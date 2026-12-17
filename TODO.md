@@ -1,6 +1,6 @@
 # Features Left
 - [x] in edit application, the application dropdown should be sortable (and default sort to last updated)
-- [ ] Dashboard line graph: option to filter by last week/month/year instead of just a fixed date range 
+- [x] Dashboard line graph: option to filter by last week/month/year instead of just a fixed date range 
   - so it should be like:
     filter by: then either relative or date range
       - if relative checked, allow me to dropdown select from number and unit (day/week/month/year)
