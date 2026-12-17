@@ -596,6 +596,13 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		71E000013104000000000001 /* XCLocalSwiftPackageReference "Vendor/Sankey" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Vendor/Sankey;
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
 		71AD656D302BE8D60097C576 /* XCRemoteSwiftPackageReference "GRDB" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -622,13 +629,6 @@
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
-
-/* Begin XCLocalSwiftPackageReference section */
-		71E000013104000000000001 /* XCLocalSwiftPackageReference "Vendor/Sankey" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Vendor/Sankey;
-		};
-/* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		71AD656E302BE8D60097C576 /* GRDB */ = {

@@ -34,7 +34,7 @@ struct ChartDateFilter: Equatable {
     var isEnabled: Bool = false
     var mode: ChartDateFilterMode = .relative
     var relativeCount: Int = 1
-    var relativeUnit: RelativeDateUnit = .month
+    var relativeUnit: RelativeDateUnit = .year
     var startDate: Date = Calendar.current.date(byAdding: .month, value: -6, to: Date()) ?? Date()
     var endDate: Date = Date()
 
@@ -66,15 +66,21 @@ struct ApplicationsOverTimeChart: View {
     
     @State private var hoveredDate: Date?
     
+    private let controlsChartSpacing: CGFloat = 16
+    private let controlsHorizSpacing: CGFloat = 16
+
     var body: some View {
-        HStack(alignment: .top, spacing: 24) {
-            // Left Controls Section
-            VStack(alignment: .leading, spacing: 16) {
-                Text("Metrics Over Time")
-                    .font(.headline)
-                
-                let data = hoveredDate.flatMap { date in timeData.first(where: { Calendar.current.isDate($0.weekStart, equalTo: date, toGranularity: .weekOfYear) }) }
-                
+        VStack(alignment: .leading, spacing: controlsChartSpacing) {
+            Text("Metrics Over Time")
+                .font(.headline)
+
+            // Top Controls Section (3 boxes arranged horizontally with dividers)
+            HStack(alignment: .top, spacing: controlsHorizSpacing) {
+                let data = hoveredDate.flatMap { date in
+                    timeData.first(where: { Calendar.current.isDate($0.weekStart, equalTo: date, toGranularity: .weekOfYear) })
+                }
+
+                // Hover for Week Information
                 VStack(alignment: .leading, spacing: 4) {
                     Text(hoveredDate?.formatted(date: .abbreviated, time: .omitted) ?? "Hover for week")
                         .font(.caption.bold())
@@ -82,27 +88,27 @@ struct ApplicationsOverTimeChart: View {
                     
                     HStack(spacing: 4) {
                         Text("Applications:").foregroundColor(.blue)
-                        Text("\(data?.applications ?? 0)").foregroundColor(.blue)
+                        Text("\(data?.applications ?? 0)").foregroundColor(.blue).monospacedDigit()
                     }
                     .font(.caption)
                     .opacity(showApplications ? 1.0 : 0.3)
                     
                     HStack(spacing: 4) {
                         Text("OAs:").foregroundColor(.purple)
-                        Text("\(data?.oas ?? 0)").foregroundColor(.purple)
+                        Text("\(data?.oas ?? 0)").foregroundColor(.purple).monospacedDigit()
                     }
                     .font(.caption)
                     .opacity(showOAs ? 1.0 : 0.3)
                     
                     HStack(spacing: 4) {
                         Text("Interviews:").foregroundColor(.orange)
-                        Text("\(data?.interviews ?? 0)").foregroundColor(.orange)
+                        Text("\(data?.interviews ?? 0)").foregroundColor(.orange).monospacedDigit()
                     }
                     .font(.caption)
                     .opacity(showInterviews ? 1.0 : 0.3)
                 }
                 .padding(8)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(minWidth: 135, alignment: .leading)
                 .background(Color.gray.opacity(0.1))
                 .cornerRadius(6)
                 
@@ -122,33 +128,32 @@ struct ApplicationsOverTimeChart: View {
                         .pickerStyle(.segmented)
                         .labelsHidden()
                         .controlSize(.small)
+                        .frame(width: 160)
 
                         switch dateFilter.mode {
                         case .relative:
-                            VStack(alignment: .leading, spacing: 6) {
+                            HStack(spacing: 6) {
                                 Text("Last")
                                     .font(.caption)
                                     .foregroundColor(.secondary)
-                                HStack(spacing: 6) {
-                                    Picker("Count", selection: $dateFilter.relativeCount) {
-                                        ForEach(1...30, id: \.self) { count in
-                                            Text("\(count)").tag(count)
-                                        }
+                                Picker("Count", selection: $dateFilter.relativeCount) {
+                                    ForEach(1...30, id: \.self) { count in
+                                        Text("\(count)").tag(count)
                                     }
-                                    .labelsHidden()
-                                    .frame(width: 60)
-
-                                    Picker("Unit", selection: $dateFilter.relativeUnit) {
-                                        ForEach(RelativeDateUnit.allCases) { unit in
-                                            Text(unit.label(for: dateFilter.relativeCount)).tag(unit)
-                                        }
-                                    }
-                                    .labelsHidden()
-                                    .frame(maxWidth: .infinity)
                                 }
+                                .labelsHidden()
+                                .frame(width: 60)
+
+                                Picker("Unit", selection: $dateFilter.relativeUnit) {
+                                    ForEach(RelativeDateUnit.allCases) { unit in
+                                        Text(unit.label(for: dateFilter.relativeCount)).tag(unit)
+                                    }
+                                }
+                                .labelsHidden()
+                                .frame(width: 90)
                             }
                         case .dateRange:
-                            VStack(alignment: .leading, spacing: 4) {
+                            HStack(spacing: 6) {
                                 DatePicker("From", selection: $dateFilter.startDate, displayedComponents: .date)
                                     .labelsHidden()
                                 Text("to")
@@ -164,14 +169,13 @@ struct ApplicationsOverTimeChart: View {
                         }
                         .buttonStyle(.plain)
                         .foregroundColor(.blue)
-                        .padding(.top, 4)
                     }
                 }
                 
                 Divider()
                 
                 // Legend / Toggles
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 8) {
                     Toggle(isOn: $showApplications) {
                         HStack {
                             Circle().fill(Color.blue).frame(width: 8, height: 8)
@@ -199,7 +203,7 @@ struct ApplicationsOverTimeChart: View {
                 
                 Spacer()
             }
-            .frame(width: 190)
+            .fixedSize(horizontal: false, vertical: true)
             
             // Chart Section
             Chart {
