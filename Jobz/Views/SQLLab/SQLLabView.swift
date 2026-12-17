@@ -60,7 +60,7 @@ struct SQLLabView: View {
                             newQueryName = suggestQueryName(for: query)
                             showingSaveSheet = true
                         }) {
-                            Label("Save Query", systemImage: "bookmark.badge.plus")
+                            Label("Save Query", systemImage: "bookmark")
                         }
                         .buttonStyle(.bordered)
                         .disabled(query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)

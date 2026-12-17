@@ -96,7 +96,7 @@ struct BackupView: View {
                 // Import Card
                 VStack(alignment: .leading, spacing: 16) {
                     HStack {
-                        Label("Import & Restore Archive", systemImage: "square.and.arrow.down.circle.fill")
+                        Label("Import & Restore Archive", systemImage: "square.and.arrow.down.fill")
                             .font(.headline)
                             .foregroundColor(.primary)
                         Spacer()
