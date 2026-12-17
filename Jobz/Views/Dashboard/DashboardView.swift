@@ -11,22 +11,11 @@ struct DashboardView: View {
         ScrollView {
             VStack(spacing: 20) {
 
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .top, spacing: 20) {
-                        ApplicationJourneySankeyChart(metrics: journeyMetrics)
-                            .frame(minWidth: 650, maxWidth: .infinity)
-                        WeeklyGoalDonutChart(records: records)
-                            .frame(width: 320)
-                    }
-
-                    VStack(spacing: 20) {
-                        ApplicationJourneySankeyChart(metrics: journeyMetrics)
-                        WeeklyGoalDonutChart(records: records)
-                    }
-                }
+                ApplicationJourneySankeyChart(metrics: journeyMetrics)
+                    .frame(maxWidth: .infinity)
                 
                 HStack {
-                    ApplicationsOverTimeChart()
+                    ApplicationsOverTimeChart(records: records)
                         .frame(maxWidth: .infinity)
                     Spacer()
                 }

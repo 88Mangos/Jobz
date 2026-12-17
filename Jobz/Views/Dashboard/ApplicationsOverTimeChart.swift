@@ -54,7 +54,9 @@ struct ChartDateFilter: Equatable {
 }
 
 struct ApplicationsOverTimeChart: View {
+    var records: [ApplicationStatusRecord] = []
     let metricsService = MetricsService()
+    private let weeklyGoal: Int = 15
     
     @State private var timeData: [MetricsService.TimeSeriesDataPoint] = []
     
@@ -69,142 +71,29 @@ struct ApplicationsOverTimeChart: View {
     private let controlsChartSpacing: CGFloat = 16
     private let controlsHorizSpacing: CGFloat = 16
 
+    private var currentWeekCount: Int {
+        let calendar = Calendar.current
+        let now = Date()
+        return records.compactMap { $0.appliedAt }.filter { date in
+            calendar.isDate(date, equalTo: now, toGranularity: .weekOfYear)
+        }.count
+    }
+
+    private var weeklyGoalProgress: Double {
+        guard weeklyGoal > 0 else { return 0 }
+        return min(Double(currentWeekCount) / Double(weeklyGoal), 1.0)
+    }
+
+    private var weeklyGoalPercentage: Int {
+        guard weeklyGoal > 0 else { return 0 }
+        return Int((Double(currentWeekCount) / Double(weeklyGoal)) * 100)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: controlsChartSpacing) {
             Text("Metrics Over Time")
                 .font(.headline)
 
-            // Top Controls Section (3 boxes arranged horizontally with dividers)
-            HStack(alignment: .top, spacing: controlsHorizSpacing) {
-                let data = hoveredDate.flatMap { date in
-                    timeData.first(where: { Calendar.current.isDate($0.weekStart, equalTo: date, toGranularity: .weekOfYear) })
-                }
-
-                // Hover for Week Information
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(hoveredDate?.formatted(date: .abbreviated, time: .omitted) ?? "Hover for week")
-                        .font(.caption.bold())
-                        .foregroundColor(hoveredDate == nil ? .secondary : .primary)
-                    
-                    HStack(spacing: 4) {
-                        Text("Applications:").foregroundColor(.blue)
-                        Text("\(data?.applications ?? 0)").foregroundColor(.blue).monospacedDigit()
-                    }
-                    .font(.caption)
-                    .opacity(showApplications ? 1.0 : 0.3)
-                    
-                    HStack(spacing: 4) {
-                        Text("OAs:").foregroundColor(.purple)
-                        Text("\(data?.oas ?? 0)").foregroundColor(.purple).monospacedDigit()
-                    }
-                    .font(.caption)
-                    .opacity(showOAs ? 1.0 : 0.3)
-                    
-                    HStack(spacing: 4) {
-                        Text("Interviews:").foregroundColor(.orange)
-                        Text("\(data?.interviews ?? 0)").foregroundColor(.orange).monospacedDigit()
-                    }
-                    .font(.caption)
-                    .opacity(showInterviews ? 1.0 : 0.3)
-                }
-                .padding(8)
-                .frame(minWidth: 135, alignment: .leading)
-                .background(Color.gray.opacity(0.1))
-                .cornerRadius(6)
-                
-                Divider()
-                
-                // Date Filter
-                VStack(alignment: .leading, spacing: 8) {
-                    Toggle("Filter by Date", isOn: $dateFilter.isEnabled)
-                        .toggleStyle(.switch)
-                    
-                    if dateFilter.isEnabled {
-                        Picker("Filter Mode", selection: $dateFilter.mode) {
-                            ForEach(ChartDateFilterMode.allCases) { mode in
-                                Text(mode.rawValue).tag(mode)
-                            }
-                        }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
-                        .controlSize(.small)
-                        .frame(width: 160)
-
-                        switch dateFilter.mode {
-                        case .relative:
-                            HStack(spacing: 6) {
-                                Text("Last")
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                                Picker("Count", selection: $dateFilter.relativeCount) {
-                                    ForEach(1...30, id: \.self) { count in
-                                        Text("\(count)").tag(count)
-                                    }
-                                }
-                                .labelsHidden()
-                                .frame(width: 60)
-
-                                Picker("Unit", selection: $dateFilter.relativeUnit) {
-                                    ForEach(RelativeDateUnit.allCases) { unit in
-                                        Text(unit.label(for: dateFilter.relativeCount)).tag(unit)
-                                    }
-                                }
-                                .labelsHidden()
-                                .frame(width: 90)
-                            }
-                        case .dateRange:
-                            HStack(spacing: 6) {
-                                DatePicker("From", selection: $dateFilter.startDate, displayedComponents: .date)
-                                    .labelsHidden()
-                                Text("to")
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                                DatePicker("To", selection: $dateFilter.endDate, displayedComponents: .date)
-                                    .labelsHidden()
-                            }
-                        }
-                        
-                        Button("Reset") {
-                            dateFilter.isEnabled = false
-                        }
-                        .buttonStyle(.plain)
-                        .foregroundColor(.blue)
-                    }
-                }
-                
-                Divider()
-                
-                // Legend / Toggles
-                VStack(alignment: .leading, spacing: 8) {
-                    Toggle(isOn: $showApplications) {
-                        HStack {
-                            Circle().fill(Color.blue).frame(width: 8, height: 8)
-                            Text("Applications").font(.subheadline)
-                        }
-                    }
-                    .toggleStyle(.checkbox)
-                    
-                    Toggle(isOn: $showOAs) {
-                        HStack {
-                            Circle().fill(Color.purple).frame(width: 8, height: 8)
-                            Text("OAs").font(.subheadline)
-                        }
-                    }
-                    .toggleStyle(.checkbox)
-                    
-                    Toggle(isOn: $showInterviews) {
-                        HStack {
-                            Circle().fill(Color.orange).frame(width: 8, height: 8)
-                            Text("Interviews").font(.subheadline)
-                        }
-                    }
-                    .toggleStyle(.checkbox)
-                }
-                
-                Spacer()
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            
             // Chart Section
             Chart {
                 ForEach(timeData, id: \.weekStart) { item in
@@ -280,6 +169,166 @@ struct ApplicationsOverTimeChart: View {
             }
             .chartXSelection(value: $hoveredDate)
             .frame(minHeight: 280) // Maximally tall
+
+
+            // Top Controls Section (3 boxes arranged horizontally with dividers)
+            HStack(alignment: .top, spacing: controlsHorizSpacing) {
+                let data = hoveredDate.flatMap { date in
+                    timeData.first(where: { Calendar.current.isDate($0.weekStart, equalTo: date, toGranularity: .weekOfYear) })
+                }
+
+                // Hover for Week Information
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(hoveredDate?.formatted(date: .abbreviated, time: .omitted) ?? "Hover for week")
+                        .font(.caption.bold())
+                        .foregroundColor(hoveredDate == nil ? .secondary : .primary)
+                    
+                    HStack(spacing: 4) {
+                        Text("Applications:").foregroundColor(.blue)
+                        Text("\(data?.applications ?? 0)").foregroundColor(.blue).monospacedDigit()
+                    }
+                    .font(.caption)
+                    .opacity(showApplications ? 1.0 : 0.3)
+                    
+                    HStack(spacing: 4) {
+                        Text("OAs:").foregroundColor(.purple)
+                        Text("\(data?.oas ?? 0)").foregroundColor(.purple).monospacedDigit()
+                    }
+                    .font(.caption)
+                    .opacity(showOAs ? 1.0 : 0.3)
+                    
+                    HStack(spacing: 4) {
+                        Text("Interviews:").foregroundColor(.orange)
+                        Text("\(data?.interviews ?? 0)").foregroundColor(.orange).monospacedDigit()
+                    }
+                    .font(.caption)
+                    .opacity(showInterviews ? 1.0 : 0.3)
+                }
+                .padding(8)
+                .frame(minWidth: 135, alignment: .leading)
+                .background(Color.gray.opacity(0.1))
+                .cornerRadius(6)
+                
+                Divider()
+                
+                // Legend / Toggles
+                VStack(alignment: .leading, spacing: 8) {
+                    Toggle(isOn: $showApplications) {
+                        HStack {
+                            Circle().fill(Color.blue).frame(width: 8, height: 8)
+                            Text("Applications").font(.subheadline)
+                        }
+                    }
+                    .toggleStyle(.checkbox)
+                    
+                    Toggle(isOn: $showOAs) {
+                        HStack {
+                            Circle().fill(Color.purple).frame(width: 8, height: 8)
+                            Text("OAs").font(.subheadline)
+                        }
+                    }
+                    .toggleStyle(.checkbox)
+                    
+                    Toggle(isOn: $showInterviews) {
+                        HStack {
+                            Circle().fill(Color.orange).frame(width: 8, height: 8)
+                            Text("Interviews").font(.subheadline)
+                        }
+                    }
+                    .toggleStyle(.checkbox)
+                }
+
+                Divider()
+
+                // Weekly Goal Progress
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 8) {
+                        Text("Within the last week...")
+                            .font(.subheadline.weight(.medium))
+                        Spacer()
+                        Text("\(currentWeekCount)/\(weeklyGoal) (\(weeklyGoalPercentage)%)")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+
+                    GeometryReader { geometry in
+                        ZStack(alignment: .leading) {
+                            RoundedRectangle(cornerRadius: 5)
+                                .fill(Color.secondary.opacity(0.2))
+
+                            RoundedRectangle(cornerRadius: 5)
+                                .fill(Color.green)
+                                .frame(width: geometry.size.width * weeklyGoalProgress)
+                        }
+                    }
+                    .frame(height: 10)
+                    .animation(.easeInOut(duration: 0.25), value: weeklyGoalProgress)
+                }
+                .frame(minWidth: 170, maxWidth: 240, alignment: .leading)
+                
+                Divider()
+                
+                // Date Filter
+                VStack(alignment: .leading, spacing: 8) {
+                    Toggle("Filter by Date", isOn: $dateFilter.isEnabled)
+                        .toggleStyle(.switch)
+                    
+                    if dateFilter.isEnabled {
+                        Picker("Filter Mode", selection: $dateFilter.mode) {
+                            ForEach(ChartDateFilterMode.allCases) { mode in
+                                Text(mode.rawValue).tag(mode)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .controlSize(.small)
+                        .frame(width: 160)
+
+                        switch dateFilter.mode {
+                        case .relative:
+                            HStack(spacing: 6) {
+                                Text("Last")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                                Picker("Count", selection: $dateFilter.relativeCount) {
+                                    ForEach(1...30, id: \.self) { count in
+                                        Text("\(count)").tag(count)
+                                    }
+                                }
+                                .labelsHidden()
+                                .frame(width: 60)
+
+                                Picker("Unit", selection: $dateFilter.relativeUnit) {
+                                    ForEach(RelativeDateUnit.allCases) { unit in
+                                        Text(unit.label(for: dateFilter.relativeCount)).tag(unit)
+                                    }
+                                }
+                                .labelsHidden()
+                                .frame(width: 90)
+                            }
+                        case .dateRange:
+                            HStack(spacing: 6) {
+                                DatePicker("From", selection: $dateFilter.startDate, displayedComponents: .date)
+                                    .labelsHidden()
+                                Text("to")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                                DatePicker("To", selection: $dateFilter.endDate, displayedComponents: .date)
+                                    .labelsHidden()
+                            }
+                        }
+                        
+                        Button("Reset") {
+                            dateFilter.isEnabled = false
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundColor(.blue)
+                    }
+                }
+                
+                Spacer()
+            }
+            .fixedSize(horizontal: false, vertical: true)
         }
         .padding()
         .background(Color(NSColor.controlBackgroundColor))
