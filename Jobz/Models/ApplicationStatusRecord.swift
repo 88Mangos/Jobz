@@ -10,6 +10,15 @@ enum ApplicationStatus: String, Codable, CaseIterable, Identifiable {
     case ghosted = "Ghosted"
     
     var id: String { rawValue }
+
+    var isActive: Bool {
+        switch self {
+        case .interviewing, .pending:
+            return true
+        case .accepted, .offered, .rejected, .ghosted:
+            return false
+        }
+    }
 }
 
 struct ApplicationStatusRecord: FetchableRecord, Decodable, Identifiable {

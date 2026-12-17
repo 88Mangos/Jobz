@@ -5,7 +5,7 @@ struct SummaryTableView: View {
     private let applicationService = ApplicationService()
     
     @State private var selection: ApplicationStatusRecord.ID? = nil
-    @State private var sortOrder = [KeyPathComparator(\ApplicationStatusRecord.companyName)]
+    @State private var sortOrder = [KeyPathComparator(\ApplicationStatusRecord.sortLastUpdated, order: .reverse)]
     @State private var isFiltering = false
     
     @State private var filterCompanies = Set<String>()
@@ -60,9 +60,22 @@ struct SummaryTableView: View {
                 }
                 
                 Table(sortedApplications, selection: $selection, sortOrder: $sortOrder) {
-                TableColumn("Company", value: \.companyName)
+                TableColumn("Company", value: \.companyName) { app in
+                    HStack(spacing: 6) {
+                        if app.status.isActive {
+                            Circle()
+                                .fill(.green)
+                                .frame(width: 7, height: 7)
+                                .accessibilityLabel("Active application")
+                        }
+                        Text(app.companyName)
+                            .fontWeight(app.status.isActive ? .semibold : .regular)
+                    }
+                }
                 TableColumn("Role", value: \.role)
-                TableColumn("Status", value: \.statusRaw)
+                TableColumn("Status", value: \.statusRaw) { app in
+                    StatusBadgeView(status: app.status)
+                }
                 TableColumn("Interviews", value: \.numInterviews) { app in
                     Text("\(app.numInterviews)")
                 }

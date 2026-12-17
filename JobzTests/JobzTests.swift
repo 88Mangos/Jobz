@@ -5,6 +5,16 @@ import GRDB
 
 final class JobzTests: XCTestCase {
 
+    func testActiveApplicationStatuses() {
+        XCTAssertTrue(ApplicationStatus.pending.isActive)
+        XCTAssertTrue(ApplicationStatus.interviewing.isActive)
+
+        XCTAssertFalse(ApplicationStatus.accepted.isActive)
+        XCTAssertFalse(ApplicationStatus.offered.isActive)
+        XCTAssertFalse(ApplicationStatus.rejected.isActive)
+        XCTAssertFalse(ApplicationStatus.ghosted.isActive)
+    }
+
     func testCSVExporterFormatting() throws {
         // Plain text
         XCTAssertEqual(CSVExporter.formatField("Hello"), "Hello")

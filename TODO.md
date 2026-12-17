@@ -3,7 +3,7 @@
 - [ ] Maybe Cleanup: Scratchpad and Quickadd are very similar things.
 - [x] Improvement: on summary timeline that's the best way to pick what events to edit, but the tab that pops up for me to edit the event and notes doesn't resize accordingly. Need to be a bit cleaner there.
 - [x] Cleanup: I thought I would use the musings more but it's not really useful. Any ramblings go into my voice memos or apple notes.
-- [ ] Summary Tab sorts by last updated and also highlights active applications
+- [x] Summary Tab sorts by last updated and also highlights active applications
 - [ ] Extend Feature: Have an offer rejected or withdrawn status or somehow "terminated" the timeline. 
   - [ ] Additional classification -- "screened" when it's just applied -> rejected immediately. That's a simple sql query on top of existing data, probably just a view no need to actually write new cols. 
 - [ ] Chart: funnel diagram 
