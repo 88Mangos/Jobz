@@ -84,15 +84,15 @@ struct ApplicationJourneySankeyChart: View {
 private extension ApplicationJourneyNode {
     var color: Color {
         switch self {
-        case .applied: return .blue
-        case .responded: return .cyan
-        case .onlineAssessment: return .purple
-        case .interview: return .orange
+        case .applied: return .gray
+        case .responded: return .purple
+        case .onlineAssessment: return .blue
+        case .interview: return .cyan
         case .offer: return .mint
-        case .screened: return .brown
-        case .ghosted: return .gray
+        case .screened: return .red
+        case .ghosted: return .red
         case .rejected: return .red
-        case .withdrawn: return .secondary
+        case .withdrawn: return .pink
         case .accepted: return .green
         case .declined: return .pink
         }
