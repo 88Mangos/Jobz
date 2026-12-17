@@ -35,19 +35,26 @@ struct EditLedgerEventForm: View {
     var body: some View {
         NavigationStack {
             Form {
-                Picker("Event Type", selection: $type) {
-                    ForEach(EventType.allCases) { eventType in
-                        Text(eventType.rawValue).tag(eventType)
+                Section("Event Details") {
+                    Picker("Event Type", selection: $type) {
+                        ForEach(EventType.allCases) { eventType in
+                            Text(eventType.rawValue).tag(eventType)
+                        }
+                    }
+                    DatePicker("Date", selection: $date, displayedComponents: [.date, .hourAndMinute])
+                    Picker("Timezone", selection: $timezone) {
+                        Text("None").tag(String?.none)
+                        ForEach(supportedTimezones, id: \.self) { tzId in
+                            Text(TimeZone.formattedLabel(for: tzId, date: date)).tag(String?.some(tzId))
+                        }
                     }
                 }
-                DatePicker("Date", selection: $date, displayedComponents: [.date, .hourAndMinute])
-                Picker("Timezone", selection: $timezone) {
-                    Text("None").tag(String?.none)
-                    ForEach(supportedTimezones, id: \.self) { tzId in
-                        Text(TimeZone.formattedLabel(for: tzId, date: date)).tag(String?.some(tzId))
-                    }
+
+                Section("Notes") {
+                    TextEditor(text: $notes)
+                        .font(.body)
+                        .frame(minHeight: 140)
                 }
-                TextField("Notes", text: $notes)
             }
             .padding()
             .navigationTitle("Edit Update")
@@ -62,7 +69,7 @@ struct EditLedgerEventForm: View {
                 }
             }
         }
-        .frame(width: 400, height: 300)
+        .frame(minWidth: 420, idealWidth: 520, minHeight: 380, idealHeight: 460)
     }
     
     private func save() {
