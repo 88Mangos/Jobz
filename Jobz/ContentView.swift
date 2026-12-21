@@ -3,6 +3,7 @@ import SwiftUI
 struct ContentView: View {
     @State private var selection: NavigationItem = .dashboard
     @State private var isDataMenuPresented = false
+    @State private var summaryApplicationSelection: ApplicationStatusRecord.ID?
 
     enum NavigationItem: Hashable, CaseIterable {
         case dashboard
@@ -201,7 +202,7 @@ struct ContentView: View {
         case .dashboard:
             DashboardView()
         case .summary:
-            SummaryTableView()
+            SummaryTableView(selection: $summaryApplicationSelection)
         case .applications:
             ApplicationTableView()
         case .ledger:
@@ -209,7 +210,10 @@ struct ContentView: View {
         case .editApplication:
             ScratchpadView()
         case .newApplication:
-            QuickAddView()
+            QuickAddView { applicationId in
+                summaryApplicationSelection = applicationId
+                selection = .summary
+            }
         case .sqlLab:
             SQLLabView()
         case .backup:

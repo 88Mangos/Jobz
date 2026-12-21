@@ -77,6 +77,36 @@ struct ApplicationService {
             try JobApplication.fetchOne(db, key: id)
         }
     }
+
+    func updateApplication(_ application: JobApplication) throws {
+        try dbQueue.write { db in
+            try application.update(db)
+        }
+    }
+
+    func updateApplication(
+        _ application: JobApplication,
+        initialEventDate: Date,
+        timezone: String?
+    ) throws {
+        try dbQueue.write { db in
+            try application.update(db)
+            try db.execute(
+                sql: """
+                    UPDATE ledger
+                    SET created_at = ?, timezone = ?
+                    WHERE ledger_id = (
+                        SELECT ledger_id
+                        FROM ledger
+                        WHERE application_id = ? AND type = ?
+                        ORDER BY created_at ASC, ledger_id ASC
+                        LIMIT 1
+                    )
+                    """,
+                arguments: [initialEventDate, timezone, application.id, EventType.applied.rawValue]
+            )
+        }
+    }
     
     func fetchLedgerEntries(for applicationId: Int64) throws -> [LedgerEntry] {
         try dbQueue.read { db in

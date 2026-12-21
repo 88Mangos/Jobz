@@ -5,6 +5,63 @@ import GRDB
 
 final class JobzTests: XCTestCase {
 
+    func testSeasonOptionsSortReverseChronologically() {
+        let seasons = [
+            "Fall 2025",
+            "Summer 2027",
+            "Winter 2027",
+            "Spring 2026",
+            "Fall 2026",
+            "Evergreen"
+        ]
+
+        XCTAssertEqual(
+            seasons.sorted(by: SeasonOptionSort.reverseChronological),
+            [
+                "Summer 2027",
+                "Winter 2027",
+                "Fall 2026",
+                "Spring 2026",
+                "Fall 2025",
+                "Evergreen"
+            ]
+        )
+    }
+
+    func testUpdatingSavedApplicationDoesNotCreateDuplicate() throws {
+        let dbQueue = try DatabaseQueue()
+        try AppDatabase.setupMigrations(dbQueue)
+        let service = ApplicationService(dbQueue: dbQueue)
+
+        var application = JobApplication(companyName: "Original Company", role: "Engineer")
+        let originalDate = Date(timeIntervalSince1970: 1_800_000_000)
+        let updatedDate = originalDate.addingTimeInterval(3_600)
+        try service.createApplication(
+            &application,
+            initialEventDate: originalDate,
+            timezone: "America/New_York"
+        )
+        let applicationId = try XCTUnwrap(application.id)
+
+        application.companyName = "Updated Company"
+        application.roleExtraNotes = "Platform team"
+        try service.updateApplication(
+            application,
+            initialEventDate: updatedDate,
+            timezone: "UTC"
+        )
+
+        let applications = try service.fetchRawApplications()
+        XCTAssertEqual(applications.count, 1)
+        XCTAssertEqual(applications.first?.id, applicationId)
+        XCTAssertEqual(applications.first?.companyName, "Updated Company")
+        XCTAssertEqual(applications.first?.roleExtraNotes, "Platform team")
+        let ledgerEntries = try service.fetchLedgerEntries(for: applicationId)
+        XCTAssertEqual(ledgerEntries.count, 1)
+        XCTAssertEqual(ledgerEntries.first?.createdAt, updatedDate)
+        XCTAssertEqual(ledgerEntries.first?.timezone, "UTC")
+    }
+
     func testActiveApplicationStatuses() {
         XCTAssertTrue(ApplicationStatus.pending.isActive)
         XCTAssertTrue(ApplicationStatus.interviewing.isActive)

@@ -1,24 +1,22 @@
 import SwiftUI
 
 struct QuickAddView: View {
+    var onGoToSummary: (Int64) -> Void = { _ in }
+
     @State private var existingCompanies: [String] = []
     @State private var existingRoles: [String] = []
     @State private var existingSeasons: [String] = []
     @State private var existingDurations: [String] = []
+    @State private var existingLocations: [String] = []
     
-    @State private var selectedCompany = "__ADD_NEW__"
-    @State private var newCompany = ""
-    
-    @State private var selectedRole = "__ADD_NEW__"
-    @State private var newRole = ""
+    @State private var company = ""
+    @State private var role = ""
     
     @State private var roleExtraNotes = ""
     
-    @State private var selectedSeason = "__ADD_NEW__"
-    @State private var newSeason = ""
+    @State private var season = ""
     
-    @State private var selectedDuration = "__NONE__"
-    @State private var newDuration = ""
+    @State private var duration = ""
     @State private var location: String? = nil
     
     @State private var notes = ""
@@ -28,7 +26,9 @@ struct QuickAddView: View {
         let supported = ["America/New_York", "America/Chicago", "America/Los_Angeles", "UTC"]
         return supported.contains(currentId) ? currentId : "America/New_York"
     }()
-    @State private var showSuccessMessage = false
+    @State private var savedApplicationId: Int64?
+    @State private var lastSavedSnapshot: FormSnapshot?
+    @State private var newFormBaseline: FormSnapshot?
     
     private let defaultDurations = ["Full-time", "Internship", "Co-op", "Part-time", "Contract"]
     
@@ -59,60 +59,59 @@ struct QuickAddView: View {
 
                 Form {
                     Section(header: Text("Core Details")) {
-                        Picker("Company", selection: $selectedCompany) {
-                            Text("Add new...").tag("__ADD_NEW__")
-                            Divider()
-                            ForEach(existingCompanies, id: \.self) { company in
-                                Text(company).tag(company)
-                            }
-                        }
-                        if selectedCompany == "__ADD_NEW__" {
-                            TextField("New Company Name", text: $newCompany)
-                        }
+                        SearchableAddPicker(
+                            title: "Company Name",
+                            options: existingCompanies,
+                            selection: $company
+                        )
+
+                        SearchableAddPicker(
+                            title: "Role",
+                            options: existingRoles,
+                            selection: $role
+                        )
                         
-                        Picker("Role", selection: $selectedRole) {
-                            Text("Add new...").tag("__ADD_NEW__")
-                            Divider()
-                            ForEach(existingRoles, id: \.self) { role in
-                                Text(role).tag(role)
-                            }
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Role Notes (Optional)")
+                                .font(.subheadline)
+
+                            TextEditor(text: $roleExtraNotes)
+                                .multilineTextAlignment(.leading)
+                                .frame(minHeight: 80, idealHeight: 100, maxHeight: 180)
+                                .padding(5)
+                                .background(Color.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 6))
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 6)
+                                        .stroke(Color.primary.opacity(0.15), lineWidth: 1)
+                                }
+                                .accessibilityLabel("Role Notes")
                         }
-                        if selectedRole == "__ADD_NEW__" {
-                            TextField("New Role", text: $newRole)
-                        }
-                        
-                        TextField("Role Notes (Optional)", text: $roleExtraNotes)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     
                     Section(header: Text("Additional Details")) {
-                        Picker("Season", selection: $selectedSeason) {
-                            Text("Add new...").tag("__ADD_NEW__")
-                            Text("None").tag("__NONE__")
-                            Divider()
-                            ForEach(existingSeasons, id: \.self) { season in
-                                Text(season).tag(season)
-                            }
-                        }
-                        if selectedSeason == "__ADD_NEW__" {
-                            TextField("New Season", text: $newSeason)
-                        }
-                        
-                        Picker("Job Type", selection: $selectedDuration) {
-                            Text("Add new...").tag("__ADD_NEW__")
-                            Text("None").tag("__NONE__")
-                            Divider()
-                            ForEach(availableDurations, id: \.self) { item in
-                                Text(item).tag(item)
-                            }
-                        }
-                        if selectedDuration == "__ADD_NEW__" {
-                            TextField("New Job Type (e.g. Fellowship)", text: $newDuration)
-                        }
+                        SearchableAddPicker(
+                            title: "Season",
+                            options: existingSeasons,
+                            selection: $season,
+                            allowsEmpty: true,
+                            sort: .seasonReverseChronological
+                        )
+
+                        SearchableAddPicker(
+                            title: "Job Type",
+                            options: availableDurations,
+                            selection: $duration,
+                            allowsEmpty: true
+                        )
                         
                         HStack {
                             Text("Locations")
                             Spacer()
-                            MultiSelectLocationMenu(selectedLocationsStr: $location)
+                            MultiSelectLocationMenu(
+                                selectedLocationsStr: $location,
+                                additionalOptions: existingLocations
+                            )
                         }
                     }
                     
@@ -134,28 +133,35 @@ struct QuickAddView: View {
                                     .stroke(Color.secondary.opacity(0.2), lineWidth: 1)
                             )
                     }
+
+                    Section {
+                        HStack(spacing: 10) {
+                            Button("Save") {
+                                save(.stay)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .disabled(isSaveDisabled)
+
+                            Button("Add Another") {
+                                save(.addAnother)
+                            }
+                            .buttonStyle(.bordered)
+                            .disabled(isSaveDisabled)
+
+                            Button("Go to Summary") {
+                                save(.goToSummary)
+                            }
+                            .buttonStyle(.bordered)
+                            .disabled(isSaveDisabled)
+
+                            Spacer(minLength: 0)
+
+                            Label(saveStatus.text, systemImage: saveStatus.systemImage)
+                                .foregroundStyle(saveStatus.color)
+                        }
+                    }
                 }
                 .formStyle(.grouped)
-                
-                HStack {
-                    Spacer()
-                    Button(action: save) {
-                        Text("Save & Add Another")
-                            .bold()
-                            .padding(.horizontal, 20)
-                            .padding(.vertical, 10)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.blue)
-                    .disabled(isSaveDisabled)
-                }
-                .padding(.top, 10)
-                
-                if showSuccessMessage {
-                    Text("Application successfully added!")
-                        .foregroundColor(.green)
-                        .transition(.opacity)
-                }
                 
                 Spacer()
             }
@@ -164,89 +170,157 @@ struct QuickAddView: View {
         .navigationTitle("New Application")
         .onAppear {
             loadExistingData()
+            if newFormBaseline == nil {
+                newFormBaseline = currentSnapshot
+            }
         }
     }
     
     private var isSaveDisabled: Bool {
-        let finalCompany = selectedCompany == "__ADD_NEW__" ? newCompany : selectedCompany
-        let finalRole = selectedRole == "__ADD_NEW__" ? newRole : selectedRole
-        return finalCompany.trimmingCharacters(in: .whitespaces).isEmpty || finalRole.trimmingCharacters(in: .whitespaces).isEmpty
+        company.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+            role.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
     
     private func loadExistingData() {
         do {
             let apps = try applicationService.fetchRawApplications()
-            existingCompanies = Array(Set(apps.map { $0.companyName })).sorted()
-            existingRoles = Array(Set(apps.map { $0.role })).sorted()
-            existingSeasons = Array(Set(apps.compactMap { $0.season }.filter { !$0.isEmpty })).sorted()
-            existingDurations = Array(Set(apps.compactMap { $0.duration }.filter { !$0.isEmpty })).sorted()
+            existingCompanies = sortedUnique(apps.map(\.companyName))
+            existingRoles = sortedUnique(apps.map(\.role))
+            existingSeasons = sortedUnique(apps.compactMap(\.season))
+            existingDurations = sortedUnique(apps.compactMap(\.duration))
+            existingLocations = sortedUnique(
+                apps.compactMap(\.location).flatMap {
+                    LocationParser.parseLocations(from: $0)
+                }
+            )
         } catch {
             print("Failed to load existing data: \(error)")
         }
     }
     
-    private func save() {
-        let finalCompany = selectedCompany == "__ADD_NEW__" ? newCompany : selectedCompany
-        let finalRole = selectedRole == "__ADD_NEW__" ? newRole : selectedRole
-        let finalSeason: String? = {
-            if selectedSeason == "__NONE__" { return nil }
-            if selectedSeason == "__ADD_NEW__" { return newSeason.isEmpty ? nil : newSeason }
-            return selectedSeason
-        }()
-        let finalDuration: String? = {
-            if selectedDuration == "__NONE__" { return nil }
-            if selectedDuration == "__ADD_NEW__" {
-                let trimmed = newDuration.trimmingCharacters(in: .whitespaces)
-                return trimmed.isEmpty ? nil : trimmed
+    private enum SaveAction {
+        case stay
+        case addAnother
+        case goToSummary
+    }
+
+    private struct FormSnapshot: Equatable {
+        let company: String
+        let role: String
+        let roleExtraNotes: String
+        let season: String
+        let duration: String
+        let location: String?
+        let notes: String
+        let date: Date
+        let timezone: String?
+    }
+
+    private var currentSnapshot: FormSnapshot {
+        FormSnapshot(
+            company: company,
+            role: role,
+            roleExtraNotes: roleExtraNotes,
+            season: season,
+            duration: duration,
+            location: location,
+            notes: notes,
+            date: date,
+            timezone: timezone
+        )
+    }
+
+    private var saveStatus: (text: String, systemImage: String, color: Color) {
+        if let lastSavedSnapshot, savedApplicationId != nil {
+            if lastSavedSnapshot == currentSnapshot {
+                return ("Saved", "checkmark.circle.fill", .green)
             }
-            return selectedDuration
-        }()
+            return ("Unsaved changes", "circle.fill", .orange)
+        }
+
+        if let newFormBaseline, newFormBaseline != currentSnapshot {
+            return ("Unsaved changes", "circle.fill", .orange)
+        }
+        return ("Not saved yet", "circle", .secondary)
+    }
+
+    private func save(_ action: SaveAction) {
+        let finalCompany = company.trimmingCharacters(in: .whitespacesAndNewlines)
+        let finalRole = role.trimmingCharacters(in: .whitespacesAndNewlines)
+        let finalSeason = optionalTrimmed(season)
+        let finalDuration = optionalTrimmed(duration)
         
         var newApp = JobApplication(
-            companyName: finalCompany.trimmingCharacters(in: .whitespaces),
-            role: finalRole.trimmingCharacters(in: .whitespaces),
+            id: savedApplicationId,
+            companyName: finalCompany,
+            role: finalRole,
             roleExtraNotes: roleExtraNotes.isEmpty ? nil : roleExtraNotes,
-            duration: finalDuration?.trimmingCharacters(in: .whitespaces),
-            season: finalSeason?.trimmingCharacters(in: .whitespaces),
+            duration: finalDuration,
+            season: finalSeason,
             location: location,
             notes: notes.isEmpty ? nil : notes
         )
         do {
-            try applicationService.createApplication(&newApp, initialEventDate: date, timezone: timezone)
+            if savedApplicationId == nil {
+                try applicationService.createApplication(&newApp, initialEventDate: date, timezone: timezone)
+                savedApplicationId = newApp.id
+            } else {
+                try applicationService.updateApplication(
+                    newApp,
+                    initialEventDate: date,
+                    timezone: timezone
+                )
+            }
+
+            guard let applicationId = savedApplicationId else { return }
+            lastSavedSnapshot = currentSnapshot
             
             // Reload data to reflect potentially new company/role/season
             loadExistingData()
-            
-            // Reset form
-            selectedCompany = "__ADD_NEW__"
-            newCompany = ""
-            selectedRole = "__ADD_NEW__"
-            newRole = ""
-            roleExtraNotes = ""
-            selectedSeason = "__ADD_NEW__"
-            newSeason = ""
-            selectedDuration = "__NONE__"
-            newDuration = ""
-            location = nil
-            notes = ""
-            date = Date()
-            timezone = {
-                let currentId = TimeZone.current.identifier
-                let supported = ["America/New_York", "America/Chicago", "America/Los_Angeles", "UTC"]
-                return supported.contains(currentId) ? currentId : "America/New_York"
-            }()
-            
-            withAnimation {
-                showSuccessMessage = true
-            }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                withAnimation {
-                    showSuccessMessage = false
-                }
+
+            switch action {
+            case .stay:
+                break
+            case .addAnother:
+                resetForm()
+            case .goToSummary:
+                onGoToSummary(applicationId)
             }
         } catch {
             print("Failed to save: \(error)")
         }
+    }
+
+    private func resetForm() {
+        company = ""
+        role = ""
+        roleExtraNotes = ""
+        season = ""
+        duration = ""
+        location = nil
+        notes = ""
+        date = Date()
+        timezone = {
+            let currentId = TimeZone.current.identifier
+            let supported = ["America/New_York", "America/Chicago", "America/Los_Angeles", "UTC"]
+            return supported.contains(currentId) ? currentId : "America/New_York"
+        }()
+        savedApplicationId = nil
+        lastSavedSnapshot = nil
+        newFormBaseline = currentSnapshot
+    }
+
+    private func sortedUnique(_ values: [String]) -> [String] {
+        var seen = Set<String>()
+        return values
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
+            .sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+    }
+
+    private func optionalTrimmed(_ value: String) -> String? {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
     }
 }
 

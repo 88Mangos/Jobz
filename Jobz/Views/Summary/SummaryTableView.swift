@@ -4,7 +4,7 @@ struct SummaryTableView: View {
     @State private var applications: [ApplicationStatusRecord] = []
     private let applicationService = ApplicationService()
     
-    @State private var selection: ApplicationStatusRecord.ID? = nil
+    @Binding private var selection: ApplicationStatusRecord.ID?
     @State private var sortOrder = [KeyPathComparator(\ApplicationStatusRecord.sortLastUpdated, order: .reverse)]
     @State private var isFiltering = false
     
@@ -13,6 +13,10 @@ struct SummaryTableView: View {
     @State private var filterStatuses = Set<String>()
     
     @State private var showingInspector = false
+
+    init(selection: Binding<ApplicationStatusRecord.ID?> = .constant(nil)) {
+        _selection = selection
+    }
     
     var uniqueCompanies: [String] { Set(applications.map { $0.companyName }).sorted() }
     var uniqueRoles: [String] { Set(applications.map { $0.role }).sorted() }
@@ -131,6 +135,7 @@ struct SummaryTableView: View {
         }
         .onAppear {
             loadApplications()
+            showingInspector = selection != nil
         }
     }
     

@@ -87,19 +87,23 @@ struct MultiSelectLocationMenu: View {
     ]
     
     @Binding var selectedLocationsStr: String?
+    var additionalOptions: [String] = []
     @AppStorage("customLocations") private var customLocationsStr = ""
-    @State private var showingAddAlert = false
-    @State private var newLocation = ""
+    @State private var isPresented = false
+    @State private var searchText = ""
+    @FocusState private var isSearchFocused: Bool
     
     var options: [String] {
         let custom = customLocationsStr.split(separator: "|").map(String.init)
-        var all = defaultOptions
-        for c in custom {
-            if !all.contains(c) {
-                all.append(c)
+        var all: [String] = []
+        var seen = Set<String>()
+        for option in defaultOptions + additionalOptions + custom {
+            let trimmed = option.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty && seen.insert(trimmed.lowercased()).inserted {
+                all.append(trimmed)
             }
         }
-        return all
+        return all.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
     }
     
     var selectedLocations: Set<String> {
@@ -107,44 +111,92 @@ struct MultiSelectLocationMenu: View {
     }
     
     var body: some View {
-        Menu {
-            ForEach(options, id: \.self) { option in
-                Button(action: {
-                    toggleLocation(option)
-                }) {
-                    HStack {
-                        Text(option)
-                        if selectedLocations.contains(option) {
-                            Image(systemName: "checkmark")
+        Button {
+            searchText = ""
+            isPresented.toggle()
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass")
+                Text(displayText)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Spacer(minLength: 8)
+                Image(systemName: isPresented ? "chevron.up" : "chevron.down")
+                    .font(.caption)
+            }
+            .padding(.horizontal, 9)
+            .padding(.vertical, 5)
+            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 6))
+            .overlay {
+                RoundedRectangle(cornerRadius: 6)
+                    .stroke(Color.primary.opacity(0.15), lineWidth: 1)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .frame(width: 280)
+        .help("Search or add locations")
+        .popover(isPresented: $isPresented, arrowEdge: .top) {
+            VStack(alignment: .leading, spacing: 8) {
+                TextField("Search locations", text: $searchText)
+                    .textFieldStyle(.roundedBorder)
+                    .multilineTextAlignment(.leading)
+                    .focused($isSearchFocused)
+
+                Text("Search and select one or more existing locations, or type a new one and choose the add option.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 2) {
+                        ForEach(filteredOptions, id: \.self) { option in
+                            Button {
+                                toggleLocation(option)
+                            } label: {
+                                HStack {
+                                    Text(option)
+                                    Spacer()
+                                    if selectedLocations.contains(option) {
+                                        Image(systemName: "checkmark")
+                                            .foregroundStyle(.tint)
+                                    }
+                                }
+                                .contentShape(Rectangle())
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 5)
+                            }
+                            .buttonStyle(.plain)
+                        }
+
+                        if !trimmedSearch.isEmpty && !hasExactMatch {
+                            if !filteredOptions.isEmpty { Divider() }
+                            Button {
+                                addCustomLocation(trimmedSearch)
+                            } label: {
+                                Label("Add new location: “\(trimmedSearch)”", systemImage: "plus.circle")
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(.vertical, 5)
+                            }
+                            .buttonStyle(.plain)
+                            .keyboardShortcut(.defaultAction)
+                            .accessibilityLabel("Add new location, \(trimmedSearch)")
                         }
                     }
                 }
-            }
-            
-            if !selectedLocations.isEmpty {
-                Divider()
-                Button("Clear All", role: .destructive) {
-                    selectedLocationsStr = nil
+                .frame(maxHeight: 240)
+
+                if !selectedLocations.isEmpty {
+                    Divider()
+                    Button("Clear All", role: .destructive) {
+                        selectedLocationsStr = nil
+                    }
                 }
             }
-            
-            Divider()
-            Button("Add Custom...") {
-                showingAddAlert = true
-            }
-        } label: {
-            Text(displayText)
-                .lineLimit(1)
-                .truncationMode(.tail)
-        }
-        .alert("Add Location", isPresented: $showingAddAlert) {
-            TextField("City, State or Country", text: $newLocation)
-            Button("Cancel", role: .cancel) {
-                newLocation = ""
-            }
-            Button("Add") {
-                addCustomLocation()
-            }
+            .padding(12)
+            .frame(width: 420, height: 360)
+            .task { isSearchFocused = true }
         }
     }
     
@@ -165,8 +217,23 @@ struct MultiSelectLocationMenu: View {
         selectedLocationsStr = LocationParser.formatLocations(current, sortedBy: options)
     }
     
-    private func addCustomLocation() {
-        let trimmed = newLocation.trimmingCharacters(in: .whitespacesAndNewlines)
+    private var trimmedSearch: String {
+        searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var filteredOptions: [String] {
+        guard !trimmedSearch.isEmpty else { return options }
+        return options.filter { $0.localizedCaseInsensitiveContains(trimmedSearch) }
+    }
+
+    private var hasExactMatch: Bool {
+        options.contains {
+            $0.compare(trimmedSearch, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+        }
+    }
+
+    private func addCustomLocation(_ value: String) {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         
         let currentCustom = customLocationsStr.split(separator: "|").map(String.init)
@@ -178,13 +245,14 @@ struct MultiSelectLocationMenu: View {
         var current = selectedLocations
         current.insert(trimmed)
         
-        var all = defaultOptions
+        var all = defaultOptions + additionalOptions
         for c in customLocationsStr.split(separator: "|").map(String.init) {
             if !all.contains(c) {
                 all.append(c)
             }
         }
+        all.sort { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
         selectedLocationsStr = LocationParser.formatLocations(current, sortedBy: all)
-        newLocation = ""
+        searchText = ""
     }
 }
