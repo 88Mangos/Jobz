@@ -11,6 +11,10 @@ struct ScratchpadView: View {
     @State private var isApplicationPickerPresented = false
     @State private var sortOption: ApplicationSortOption = .lastUpdated
     @State private var sortAscending = false
+    @State private var selectedApplication: JobApplication? = nil
+    @State private var location: String? = nil
+    @State private var roleNotes = ""
+    @State private var applicationNotes = ""
     @State private var editingEntry: LedgerEntry? = nil
     @State private var date = Date()
     @State private var timezone: String? = ScratchpadView.defaultTimezone
@@ -53,6 +57,20 @@ struct ScratchpadView: View {
                 || String(application.applicationId).localizedCaseInsensitiveContains(query)
         }
     }
+
+    private var applicationDetailsChanged: Bool {
+        guard let selectedApplication else { return false }
+        return normalized(location) != normalized(selectedApplication.location)
+            || normalized(roleNotes) != normalized(selectedApplication.roleExtraNotes)
+            || normalized(applicationNotes) != normalized(selectedApplication.notes)
+    }
+
+    private var existingLocations: [String] {
+        Array(Set(applications.compactMap(\.location).flatMap {
+            LocationParser.parseLocations(from: $0)
+        }))
+        .sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+    }
     
     var body: some View {
         GeometryReader { windowGeometry in
@@ -66,6 +84,7 @@ struct ScratchpadView: View {
         }
         .task(id: selectedApplicationId) {
             resetToNewEvent()
+            loadApplicationDetails(for: selectedApplicationId)
             loadTimeline(for: selectedApplicationId)
         }
     }
@@ -73,11 +92,15 @@ struct ScratchpadView: View {
     private func scratchpadContent(isCompact: Bool) -> some View {
         VStack(spacing: 0) {
             VStack(spacing: 12) {
-                headerControls()
+                applicationControls
 
                 if selectedApplicationId != nil {
                     Divider()
+                    applicationDetails(isCompact: isCompact)
+                    Divider()
                     timelineView
+                    Divider()
+                    eventControls(isCompact: isCompact)
                 }
             }
             .padding()
@@ -194,27 +217,113 @@ struct ScratchpadView: View {
         }
     }
 
+    private var applicationControls: some View {
+        HStack(spacing: 16) {
+            applicationPicker
+                .frame(width: 280)
+            sortPicker
+            sortOrderButton
+            Spacer(minLength: 0)
+        }
+    }
+
     @ViewBuilder
-    private func headerControls() -> some View {
+    private func applicationDetails(isCompact: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                Text("Application Details")
+                    .font(.headline)
 
-            VStack(spacing: 10) {
-                HStack(spacing: 16) {
-                    applicationPicker
-                        .frame(width: 280)
-                    sortPicker
-                    sortOrderButton
-                    Spacer(minLength: 0)
+                MultiSelectLocationMenu(
+                    selectedLocationsStr: $location,
+                    additionalOptions: existingLocations
+                )
+
+                Spacer(minLength: 0)
+
+                Button(action: resetApplicationDetails) {
+                    Label("Reset", systemImage: "arrow.counterclockwise")
                 }
+                .buttonStyle(.bordered)
+                .disabled(!applicationDetailsChanged)
 
+                Button(action: saveApplicationDetails) {
+                    Label("Save Details", systemImage: "checkmark")
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(!applicationDetailsChanged)
+            }
+
+            if isCompact {
+                VStack(spacing: 10) {
+                    applicationMarkdownField(title: "Role Notes", text: $roleNotes)
+                    applicationMarkdownField(title: "Notes", text: $applicationNotes)
+                }
+            } else {
                 HStack(spacing: 12) {
-                    eventTypePicker
-                    DatePicker("", selection: $date, displayedComponents: [.date, .hourAndMinute])
-                        .labelsHidden()
-                    timezonePicker
-                    Spacer(minLength: 0)
-                    actionButtons
+                    applicationMarkdownField(title: "Role Notes", text: $roleNotes)
+                    applicationMarkdownField(title: "Notes", text: $applicationNotes)
                 }
             }
+        }
+    }
+
+    private func applicationMarkdownField(title: String, text: Binding<String>) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(title)
+                .font(.subheadline.bold())
+
+            HStack(spacing: 0) {
+                TextEditor(text: text)
+                    .font(.system(.caption, design: .monospaced))
+                    .padding(6)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                Divider()
+
+                ScrollView {
+                    if text.wrappedValue.isEmpty {
+                        Text("No \(title.lowercased())")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .italic()
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(8)
+                    } else {
+                        StructuredText(markdown: text.wrappedValue)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .textual.textSelection(.enabled)
+                            .padding(8)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.gray.opacity(0.02))
+            }
+            .frame(height: 112)
+            .background(Color.primary.opacity(0.025))
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .overlay {
+                RoundedRectangle(cornerRadius: 6)
+                    .stroke(Color.primary.opacity(0.12), lineWidth: 1)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder
+    private func eventControls(isCompact: Bool) -> some View {
+        if isCompact {
+            compactEventControls
+        } else {
+            HStack(spacing: 12) {
+                eventTypePicker
+                DatePicker("", selection: $date, displayedComponents: [.date, .hourAndMinute])
+                    .labelsHidden()
+                timezonePicker
+                Spacer(minLength: 0)
+                actionButtons
+            }
+        }
     }
 
     private var compactEventControls: some View {
@@ -445,6 +554,52 @@ struct ScratchpadView: View {
         } catch {
             print("Failed to load applications: \(error)")
         }
+    }
+
+    private func loadApplicationDetails(for appId: Int64?) {
+        guard let appId else {
+            selectedApplication = nil
+            location = nil
+            roleNotes = ""
+            applicationNotes = ""
+            return
+        }
+
+        do {
+            selectedApplication = try applicationService.fetchApplication(id: appId)
+            resetApplicationDetails()
+        } catch {
+            print("Failed to load application details: \(error)")
+        }
+    }
+
+    private func resetApplicationDetails() {
+        location = selectedApplication?.location
+        roleNotes = selectedApplication?.roleExtraNotes ?? ""
+        applicationNotes = selectedApplication?.notes ?? ""
+    }
+
+    private func saveApplicationDetails() {
+        guard var application = selectedApplication else { return }
+
+        application.location = normalized(location)
+        application.roleExtraNotes = normalized(roleNotes)
+        application.notes = normalized(applicationNotes)
+
+        do {
+            try applicationService.updateApplication(application)
+            selectedApplication = application
+            resetApplicationDetails()
+            loadApplications()
+        } catch {
+            print("Failed to save application details: \(error)")
+        }
+    }
+
+    private func normalized(_ value: String?) -> String? {
+        guard let value else { return nil }
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : value
     }
     
     private func loadTimeline(for appId: Int64?) {

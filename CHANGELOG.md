@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- **Edit Application Details & Timeline Workflow**: Reordered `ScratchpadView` into application selection, editable location/role notes/application notes, timeline selection, and ledger event controls. Role and application notes now include live Markdown editing and previews alongside the existing ledger event editor.
 - **Sankey Node Summaries, Clickboxes, & Number Toggle**: Updated `ApplicationJourneySankeyChart` and `SankeyDiagram` so node labels render as clearly clickable tinted/outlined pills, the subtitle prompts clicking a status and reveals that status's definition when selected, the top-right count is displayed in a prominent badge, and a **Numbers** switch toggle controls showing per-stage counts in node labels.
 - **Dashboard Chart Relative Date Filter**: Added a **Relative** vs **Date Range** mode selector to the `ApplicationsOverTimeChart` date filter, allowing filtering by a configurable number of days, weeks, months, or years in addition to fixed start/end dates.
 - **Edit Application Dropdown Sorting**: Added a sort menu to **Edit Application** (`ScratchpadView`) allowing sorting by Last Updated (default), Company, Role, Applied Date, or ID in ascending or descending order.
