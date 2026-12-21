@@ -106,8 +106,10 @@ struct ScratchpadView: View {
             .padding()
             .background(Color.gray.opacity(0.05))
 
-            Divider()
-            editorAndPreview(isCompact: isCompact)
+            if selectedApplicationId != nil {
+                Divider()
+                editorAndPreview(isCompact: isCompact)
+            }
         }
     }
 
