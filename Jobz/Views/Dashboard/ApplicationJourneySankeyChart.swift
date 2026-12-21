@@ -31,7 +31,7 @@ struct ApplicationJourneySankeyChart: View {
         VStack(alignment: .leading, spacing: 12) {
             ApplicationJourneyChartHeader(
                 subtitle: selectedNode?.summary
-                    ?? "Click any status to focus its flow and see what it means.",
+                    ?? "Click any flow's classification tag for its definition and to focus on it and incoming/outgoing flows.",
                 selectedNode: selectedNode,
                 selectedCount: selectedNode.map(metrics.count) ?? 0,
                 applicationCount: metrics.applicationCount,

@@ -12,7 +12,7 @@ struct ApplicationJourneyChartHeader: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
-                Text("Application Journey")
+                Text("Application Journey: A Sankey Diagram")
                     .font(.headline)
                 Text(subtitle)
                     .font(.caption)
